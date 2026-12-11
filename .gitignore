@@ -17,3 +17,7 @@ npm-debug.log*
 
 # Uploaded runtime files
 uploads/
+
+# Test artifacts
+test-results/
+playwright-report/

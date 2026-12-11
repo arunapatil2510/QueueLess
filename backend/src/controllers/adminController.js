@@ -84,7 +84,7 @@ export async function createStaffAccount(req, res, next) {
     }
 
     const uploadedImagePath = req.file
-      ? `/uploads/doctors/${req.file.filename}`
+      ? req.file.cloudinaryUrl || `/uploads/doctors/${req.file.filename}`
       : typeof profileImage === 'string' && profileImage.trim()
       ? profileImage.trim()
       : '';
@@ -295,7 +295,8 @@ export async function updateStaffAccount(req, res, next) {
         staff.availability = String(availability).trim();
       }
       if (req.file) {
-        staff.profileImage = `/uploads/doctors/${req.file.filename}`;
+        staff.profileImage =
+          req.file.cloudinaryUrl || `/uploads/doctors/${req.file.filename}`;
       } else if (typeof profileImage === 'string' && profileImage.trim()) {
         staff.profileImage = profileImage.trim();
       }

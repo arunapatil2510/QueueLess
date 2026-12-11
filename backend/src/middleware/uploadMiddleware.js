@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import fs from 'fs';
 import multer from 'multer';
 import path from 'path';
@@ -46,6 +47,56 @@ const upload = multer({
 });
 
 /**
+ * Upload a validated local file to Cloudinary when credentials are configured.
+ * Falls back silently to local disk storage in development.
+ */
+async function uploadToCloudinaryIfConfigured(file) {
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
+  const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
+  const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
+
+  if (!cloudName || !apiKey || !apiSecret || !file) {
+    return null;
+  }
+
+  const timestamp = Math.floor(Date.now() / 1000);
+  const folder = 'queueless/doctors';
+  const signaturePayload = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
+  const signature = crypto
+    .createHash('sha1')
+    .update(signaturePayload)
+    .digest('hex');
+
+  const fileBuffer = await fs.promises.readFile(file.path);
+  const formData = new FormData();
+  formData.append(
+    'file',
+    new Blob([fileBuffer], { type: file.mimetype || 'image/jpeg' }),
+    file.originalname || file.filename
+  );
+  formData.append('api_key', apiKey);
+  formData.append('timestamp', String(timestamp));
+  formData.append('folder', folder);
+  formData.append('signature', signature);
+
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`,
+    { method: 'POST', body: formData }
+  );
+
+  const result = await response.json();
+  if (!response.ok || !result?.secure_url) {
+    throw new Error(
+      result?.error?.message || 'Cloudinary image upload failed'
+    );
+  }
+
+  // Remove temporary local file after successful persistent upload
+  await fs.promises.unlink(file.path).catch(() => {});
+  return result.secure_url;
+}
+
+/**
  * Accepts multipart/form-data with optional `profileImage` file,
  * or passes straight through for standard application/json requests.
  */
@@ -56,7 +107,7 @@ export function uploadDoctorPhoto(req, res, next) {
     return;
   }
 
-  upload.single('profileImage')(req, res, (err) => {
+  upload.single('profileImage')(req, res, async (err) => {
     if (err) {
       if (err.code === 'LIMIT_FILE_SIZE') {
         err.statusCode = 400;
@@ -67,6 +118,16 @@ export function uploadDoctorPhoto(req, res, next) {
       next(err);
       return;
     }
-    next();
+
+    try {
+      const cloudinaryUrl = await uploadToCloudinaryIfConfigured(req.file);
+      if (cloudinaryUrl) {
+        req.file.cloudinaryUrl = cloudinaryUrl;
+      }
+      next();
+    } catch (uploadErr) {
+      uploadErr.statusCode = 502;
+      next(uploadErr);
+    }
   });
 }
