@@ -45,22 +45,84 @@ function LoginPage() {
     <div className="d-flex flex-column min-vh-100">
       <Navbar />
       <main className="flex-grow-1 d-flex align-items-center py-5">
-        <div className="container">
-          <div className="row justify-content-center">
-            <div className="col-md-8 col-lg-5">
-              <div className="ql-card p-4 p-sm-5">
-                <div className="text-center mb-4">
-                  <span className="ql-icon-box mx-auto mb-3">
-                    <i className="bi bi-box-arrow-in-right" aria-hidden="true" />
+        <div className="container container-lg">
+          <div className="row justify-content-center align-items-stretch g-4">
+            {/* Left Info Panel */}
+            <div className="col-lg-5 d-none d-lg-flex">
+              <div className="ql-auth-panel p-4 p-xl-5 d-flex flex-column justify-content-between w-100">
+                <div>
+                  <span className="badge rounded-pill bg-white bg-opacity-10 text-info border border-info border-opacity-25 px-3 py-2 mb-4">
+                    <i className="bi bi-shield-check me-2" />
+                    Unified Role Portal
                   </span>
-                  <h2 className="fw-bold mb-1">QueueLess Portal Login</h2>
-                  <p className="text-muted small mb-0">
-                    Sign in as a Patient, Receptionist, Doctor, or Administrator
+                  <h2 className="text-white fw-bold mb-3">
+                    Welcome Back to QueueLess
+                  </h2>
+                  <p className="text-light opacity-75 small mb-4">
+                    Sign in once and we will route you straight to your
+                    authorized hospital workspace.
                   </p>
+
+                  <div className="d-flex flex-column gap-3">
+                    <div className="d-flex align-items-center gap-3 p-3 rounded-4 bg-white bg-opacity-10">
+                      <i className="bi bi-person-heart fs-4 text-info" />
+                      <div>
+                        <div className="fw-semibold small text-white">Patients</div>
+                        <div className="text-light opacity-75" style={{ fontSize: '0.78rem' }}>
+                          Book tokens &amp; track live wait time
+                        </div>
+                      </div>
+                    </div>
+                    <div className="d-flex align-items-center gap-3 p-3 rounded-4 bg-white bg-opacity-10">
+                      <i className="bi bi-clipboard2-pulse fs-4 text-info" />
+                      <div>
+                        <div className="fw-semibold small text-white">
+                          Doctors &amp; Receptionists
+                        </div>
+                        <div className="text-light opacity-75" style={{ fontSize: '0.78rem' }}>
+                          Manage consultations &amp; walk-ins live
+                        </div>
+                      </div>
+                    </div>
+                    <div className="d-flex align-items-center gap-3 p-3 rounded-4 bg-white bg-opacity-10">
+                      <i className="bi bi-bar-chart-line fs-4 text-info" />
+                      <div>
+                        <div className="fw-semibold small text-white">
+                          Administrators
+                        </div>
+                        <div className="text-light opacity-75" style={{ fontSize: '0.78rem' }}>
+                          Oversee departments, staff &amp; analytics
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-4 mt-4 border-top border-light border-opacity-10 small text-light opacity-75">
+                  Protected by JWT &amp; bcrypt role-based access control.
+                </div>
+              </div>
+            </div>
+
+            {/* Right Login Glass Card */}
+            <div className="col-md-9 col-lg-6">
+              <div className="ql-card-static p-4 p-sm-5 h-100 d-flex flex-column justify-content-center">
+                <div className="mb-4">
+                  <div className="d-flex align-items-center gap-3 mb-2">
+                    <span className="ql-icon-box-solid">
+                      <i className="bi bi-box-arrow-in-right" aria-hidden="true" />
+                    </span>
+                    <div>
+                      <h2 className="fw-bold mb-0">Portal Login</h2>
+                      <p className="text-muted small mb-0">
+                        Patient, Receptionist, Doctor &amp; Admin Sign In
+                      </p>
+                    </div>
+                  </div>
                 </div>
 
                 {error && (
-                  <div className="alert alert-danger py-2 small" role="alert">
+                  <div className="alert alert-danger py-2 small rounded-3" role="alert">
                     <i className="bi bi-exclamation-circle me-2" />
                     {error}
                   </div>
@@ -70,32 +132,40 @@ function LoginPage() {
                   <div className="mb-3">
                     <label
                       htmlFor="login-identifier"
-                      className="form-label fw-medium small"
+                      className="form-label fw-semibold small"
                     >
                       Email or Phone Number
                     </label>
-                    <input
-                      id="login-identifier"
-                      type="text"
-                      className="form-control"
-                      placeholder="Enter your email or 10-digit phone"
-                      value={identifier}
-                      onChange={(e) => {
-                        setIdentifier(e.target.value);
-                        if (error) setError('');
-                      }}
-                      required
-                    />
+                    <div className="input-group">
+                      <span className="input-group-text bg-white">
+                        <i className="bi bi-person text-muted" />
+                      </span>
+                      <input
+                        id="login-identifier"
+                        type="text"
+                        className="form-control"
+                        placeholder="Enter your email or 10-digit phone"
+                        value={identifier}
+                        onChange={(e) => {
+                          setIdentifier(e.target.value);
+                          if (error) setError('');
+                        }}
+                        required
+                      />
+                    </div>
                   </div>
 
                   <div className="mb-4">
                     <label
                       htmlFor="login-password"
-                      className="form-label fw-medium small"
+                      className="form-label fw-semibold small"
                     >
                       Password
                     </label>
                     <div className="input-group">
+                      <span className="input-group-text bg-white">
+                        <i className="bi bi-lock text-muted" />
+                      </span>
                       <input
                         id="login-password"
                         type={showPassword ? 'text' : 'password'}
@@ -134,17 +204,23 @@ function LoginPage() {
                         Signing In...
                       </>
                     ) : (
-                      'Sign In'
+                      <>
+                        <i className="bi bi-box-arrow-in-right me-2" />
+                        Sign In to Dashboard
+                      </>
                     )}
                   </button>
                 </form>
 
                 <div className="text-center mt-4 pt-3 border-top">
-                  <p className="small text-muted mb-0">
+                  <p className="small text-muted mb-1">
                     New patient?{' '}
                     <Link to="/register" className="fw-semibold text-decoration-none">
                       Create a patient account
                     </Link>
+                  </p>
+                  <p className="small text-secondary mb-0" style={{ fontSize: '0.78rem' }}>
+                    Staff accounts are provisioned by the Hospital Administrator.
                   </p>
                 </div>
               </div>

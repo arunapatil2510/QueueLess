@@ -238,7 +238,7 @@ function StaffManagementSection({ departments, onDataChanged, onFeedback }) {
   return (
     <div className="d-flex flex-column gap-4">
       {/* Header & Add Staff Toggle */}
-      <div className="ql-card p-4">
+      <div className="ql-card-static p-4">
         <div className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
           <div>
             <h5 className="fw-bold mb-1">Staff &amp; User Directory</h5>
@@ -508,7 +508,7 @@ function StaffManagementSection({ departments, onDataChanged, onFeedback }) {
       </div>
 
       {/* Filters & User Table */}
-      <div className="ql-card p-4">
+      <div className="ql-card-static p-4">
         <div className="row g-2 pb-3 mb-3 border-bottom">
           <div className="col-sm-6 col-md-3">
             <select
@@ -602,9 +602,9 @@ function StaffManagementSection({ departments, onDataChanged, onFeedback }) {
           </div>
         ) : (
           <div className="table-responsive">
-            <table className="table align-middle mb-0">
-              <thead className="table-light">
-                <tr className="small text-muted">
+            <table className="table ql-table align-middle mb-0">
+              <thead>
+                <tr>
                   <th>Name</th>
                   <th>Contact</th>
                   <th>Role</th>

@@ -74,7 +74,7 @@ function WalkInFormCard({
   }
 
   return (
-    <div className="ql-card p-4">
+    <div className="ql-card-static p-4">
       <div className="d-flex align-items-center gap-2 pb-3 mb-3 border-bottom">
         <span className="ql-icon-box" style={{ width: '40px', height: '40px' }}>
           <i className="bi bi-person-plus" aria-hidden="true" />

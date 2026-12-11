@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
+import StatWidget from '../../components/dashboard/StatWidget';
+import QueueBreakdownChart from '../../components/dashboard/QueueBreakdownChart';
 import CurrentConsultationCard from '../../components/doctor/CurrentConsultationCard';
 import StatusBadge from '../../components/common/StatusBadge';
 import { useAuth } from '../../context/useAuth';
@@ -149,7 +151,7 @@ function DoctorDashboard() {
       const data = await completeTokenRequest(tokenId);
       setFeedback({
         type: 'success',
-        message: `Consultation for ${data.token.displayCode} marked as completed.`,
+        message: `Consultation for ${data.token.displayCode} completed.`,
       });
       await loadMyQueue();
     } catch (err) {
@@ -170,7 +172,7 @@ function DoctorDashboard() {
       const data = await skipTokenRequest(tokenId);
       setFeedback({
         type: 'warning',
-        message: `Token ${data.token.displayCode} has been skipped.`,
+        message: `Token ${data.token.displayCode} skipped.`,
       });
       await loadMyQueue();
     } catch (err) {
@@ -244,13 +246,13 @@ function DoctorDashboard() {
 
   return (
     <DashboardLayout
-      title="Doctor Consultation Console"
+      title="Doctor Console"
       subtitle={
         department
           ? `${department.name} (${department.code})${
               user?.specialization ? ` • ${user.specialization}` : ''
             }`
-          : 'Assigned department queue management'
+          : 'Assigned department queue'
       }
       user={user}
       navItems={navItems}
@@ -262,7 +264,7 @@ function DoctorDashboard() {
             <button
               type="button"
               className={`btn btn-sm px-3 ${
-                isQueuePaused ? 'btn-ql-primary' : 'btn-outline-secondary'
+                isQueuePaused ? 'btn-ql-primary' : 'btn-ql-outline'
               }`}
               disabled={loadingInitial || Boolean(actionLoading)}
               onClick={handleTogglePause}
@@ -296,7 +298,7 @@ function DoctorDashboard() {
                   role="status"
                   aria-hidden="true"
                 />
-                Refreshing...
+                Syncing...
               </>
             ) : (
               <>
@@ -310,7 +312,7 @@ function DoctorDashboard() {
     >
       {feedback.message && (
         <div
-          className={`alert alert-${feedback.type} alert-dismissible fade show py-2 small`}
+          className={`alert alert-${feedback.type} alert-dismissible fade show py-2 small rounded-3`}
           role="alert"
         >
           <i
@@ -331,9 +333,9 @@ function DoctorDashboard() {
       )}
 
       {loadingInitial ? (
-        <div className="ql-card p-5 text-center">
+        <div className="ql-card-static p-5 text-center">
           <div
-            className="spinner-border text-success mb-3"
+            className="spinner-border text-primary mb-3"
             role="status"
             aria-label="Loading doctor console"
           />
@@ -342,7 +344,7 @@ function DoctorDashboard() {
           </p>
         </div>
       ) : !queueSnapshot ? (
-        <div className="ql-card p-4 p-sm-5 text-center">
+        <div className="ql-card-static p-4 p-sm-5 text-center">
           <span className="ql-icon-box mx-auto mb-3">
             <i className="bi bi-hospital" aria-hidden="true" />
           </span>
@@ -354,110 +356,105 @@ function DoctorDashboard() {
         </div>
       ) : (
         <div className="d-flex flex-column gap-4">
-          {/* Department Status + Quick Call Next Bar */}
-          <div className="ql-card p-3 p-sm-4">
-            <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
-              <div>
-                <div className="d-flex align-items-center gap-2 mb-1">
-                  <span className="ql-dept-code">{department.code}</span>
-                  <h5 className="fw-bold mb-0">{department.name}</h5>
+          {/* 4 Compact Stat Widgets */}
+          <div className="row g-3">
+            <div className="col-6 col-xl-3">
+              <StatWidget
+                label="Waiting"
+                value={stats.waitingCount}
+                icon="bi-hourglass-split"
+                accent="amber"
+              />
+            </div>
+            <div className="col-6 col-xl-3">
+              <StatWidget
+                label="In Consultation"
+                value={stats.inConsultationCount}
+                icon="bi-person-video2"
+                accent="blue"
+              />
+            </div>
+            <div className="col-6 col-xl-3">
+              <StatWidget
+                label="Completed"
+                value={stats.completedCount}
+                icon="bi-check2-circle"
+                accent="teal"
+              />
+            </div>
+            <div className="col-6 col-xl-3">
+              <StatWidget
+                label="Skipped"
+                value={stats.skippedCount}
+                icon="bi-skip-forward"
+                accent="violet"
+              />
+            </div>
+          </div>
+
+          {/* 2-Column Consultation Card + Department Analytics */}
+          <div className="row g-3 align-items-stretch">
+            <div className="col-xl-7">
+              <CurrentConsultationCard
+                activeToken={myActiveToken}
+                isQueuePaused={isQueuePaused}
+                waitingCount={stats.waitingCount}
+                onCallNext={handleCallNext}
+                onComplete={handleComplete}
+                onSkip={handleSkip}
+                actionLoading={actionLoading}
+              />
+            </div>
+
+            <div className="col-xl-5 d-flex flex-column gap-3">
+              <div className="ql-card-static p-3 p-sm-4">
+                <div className="d-flex justify-content-between align-items-center mb-2">
+                  <div className="d-flex align-items-center gap-2">
+                    <span className="ql-dept-code">{department.code}</span>
+                    <h6 className="fw-bold mb-0">{department.name}</h6>
+                  </div>
                   <span
-                    className={`badge rounded-pill ${
+                    className={`badge rounded-pill px-3 py-1 ${
                       isQueuePaused
                         ? 'bg-secondary-subtle text-secondary border'
                         : 'bg-success-subtle text-success border border-success-subtle'
                     }`}
                   >
-                    {isQueuePaused ? 'Queue Paused' : 'Queue Active'}
+                    {isQueuePaused ? 'Paused' : 'Active'}
                   </span>
                 </div>
-                <div className="small text-muted">
-                  Doctor: <strong>{user?.name}</strong>
-                  {user?.specialization ? ` (${user.specialization})` : ''} &bull;
-                  Avg {department.avgConsultationMinutes} min/patient
+                <div className="d-flex flex-wrap gap-3 small text-muted">
+                  <span>
+                    <i className="bi bi-clock me-1 text-primary" />
+                    Avg {department.avgConsultationMinutes}m
+                  </span>
+                  <span>
+                    <i className="bi bi-calendar3 me-1 text-primary" />
+                    {queueSnapshot.dateKey}
+                  </span>
                 </div>
               </div>
 
-              {!myActiveToken && (
-                <button
-                  type="button"
-                  className="btn btn-ql-primary px-4"
-                  disabled={
-                    isQueuePaused ||
-                    stats.waitingCount === 0 ||
-                    Boolean(actionLoading)
-                  }
-                  onClick={handleCallNext}
-                >
-                  {actionLoading === 'call-next' ? (
-                    <>
-                      <span
-                        className="spinner-border spinner-border-sm me-2"
-                        role="status"
-                        aria-hidden="true"
-                      />
-                      Calling...
-                    </>
-                  ) : (
-                    <>
-                      <i className="bi bi-megaphone me-2" />
-                      Call Next Patient
-                    </>
-                  )}
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Queue Statistics */}
-          <div className="row g-3">
-            <div className="col-6 col-md-3">
-              <div className="ql-card p-3">
-                <div className="small text-muted">Waiting</div>
-                <div className="fs-4 fw-bold text-warning-emphasis">
-                  {stats.waitingCount}
-                </div>
-              </div>
-            </div>
-            <div className="col-6 col-md-3">
-              <div className="ql-card p-3">
-                <div className="small text-muted">In Consultation</div>
-                <div className="fs-4 fw-bold text-primary">
-                  {stats.inConsultationCount}
-                </div>
-              </div>
-            </div>
-            <div className="col-6 col-md-3">
-              <div className="ql-card p-3">
-                <div className="small text-muted">Completed</div>
-                <div className="fs-4 fw-bold text-success">
-                  {stats.completedCount}
-                </div>
-              </div>
-            </div>
-            <div className="col-6 col-md-3">
-              <div className="ql-card p-3">
-                <div className="small text-muted">Skipped</div>
-                <div className="fs-4 fw-bold text-secondary">
-                  {stats.skippedCount}
-                </div>
+              <div className="flex-grow-1">
+                <QueueBreakdownChart
+                  title="Consultation Progress"
+                  segments={[
+                    { label: 'Waiting', value: stats.waitingCount, color: '#F59E0B' },
+                    {
+                      label: 'Consulting',
+                      value: stats.inConsultationCount,
+                      color: '#3867E8',
+                    },
+                    { label: 'Completed', value: stats.completedCount, color: '#12B8A6' },
+                    { label: 'Skipped', value: stats.skippedCount, color: '#64748B' },
+                  ]}
+                />
               </div>
             </div>
           </div>
 
-          {/* Prominent Current Consultation Card */}
-          <CurrentConsultationCard
-            activeToken={myActiveToken}
-            isQueuePaused={isQueuePaused}
-            waitingCount={stats.waitingCount}
-            onCallNext={handleCallNext}
-            onComplete={handleComplete}
-            onSkip={handleSkip}
-            actionLoading={actionLoading}
-          />
-
-          {/* Department Queue Lists */}
-          <div className="ql-card p-4">
+          {/* Department Queue Table */}
+          <div className="ql-card-static p-4">
             <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
               <div className="d-flex flex-wrap gap-2">
                 {LIST_TABS.map((tab) => (
@@ -465,7 +462,7 @@ function DoctorDashboard() {
                     key={tab.key}
                     type="button"
                     onClick={() => setListFilter(tab.key)}
-                    className={`btn btn-sm px-3 ${
+                    className={`btn btn-sm px-3 rounded-3 ${
                       listFilter === tab.key
                         ? 'btn-ql-primary'
                         : 'btn-light border text-dark'
@@ -475,7 +472,10 @@ function DoctorDashboard() {
                   </button>
                 ))}
               </div>
-              <small className="text-muted">Date: {queueSnapshot.dateKey}</small>
+              <small className="text-muted">
+                {visibleListTokens.length} record
+                {visibleListTokens.length === 1 ? '' : 's'}
+              </small>
             </div>
 
             {visibleListTokens.length === 0 ? (
@@ -484,9 +484,9 @@ function DoctorDashboard() {
               </div>
             ) : (
               <div className="table-responsive">
-                <table className="table align-middle mb-0">
-                  <thead className="table-light">
-                    <tr className="small text-muted">
+                <table className="table ql-table align-middle mb-0">
+                  <thead>
+                    <tr>
                       <th>Token</th>
                       <th>Patient</th>
                       <th>Source</th>
@@ -498,11 +498,11 @@ function DoctorDashboard() {
                   <tbody>
                     {visibleListTokens.map((token) => (
                       <tr key={token._id}>
-                        <td className="fw-bold text-dark">
+                        <td className="fw-bold text-dark tabular-nums">
                           {token.displayCode}
                         </td>
                         <td>
-                          <div className="fw-medium text-dark">
+                          <div className="fw-semibold text-dark">
                             {token.patient?.name || 'Patient'}
                           </div>
                           <div className="small text-muted">
@@ -519,7 +519,7 @@ function DoctorDashboard() {
                         </td>
                         <td className="small text-muted">
                           {token.status === 'waiting'
-                            ? `Pos #${token.queuePosition} • ~${token.estimatedWaitMinutes} mins`
+                            ? `Pos #${token.queuePosition} • ~${token.estimatedWaitMinutes}m`
                             : token.completedAt
                             ? new Date(token.completedAt).toLocaleTimeString(
                                 [],
@@ -531,7 +531,7 @@ function DoctorDashboard() {
                           {token.status === 'waiting' ? (
                             <button
                               type="button"
-                              className="btn btn-outline-secondary btn-sm"
+                              className="btn btn-ql-outline btn-sm"
                               disabled={Boolean(actionLoading)}
                               onClick={() => handleSkip(token._id)}
                             >

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
+import StatWidget from '../../components/dashboard/StatWidget';
+import QueueBreakdownChart from '../../components/dashboard/QueueBreakdownChart';
 import WalkInFormCard from '../../components/receptionist/WalkInFormCard';
 import QueueTable from '../../components/receptionist/QueueTable';
 import { useAuth } from '../../context/useAuth';
@@ -100,7 +102,6 @@ function ReceptionistDashboard() {
     };
   }, [assignedDepartment]);
 
-  // Subscribe to the currently viewed department room & listen for real-time updates
   useEffect(() => {
     if (!socket || !isConnected || !selectedDeptId) return undefined;
 
@@ -140,7 +141,7 @@ function ReceptionistDashboard() {
   async function handleWalkInSuccess(data) {
     setFeedback({
       type: 'success',
-      message: `Walk-in token ${data.token.displayCode} issued for ${data.token.patient?.name} (Position #${data.queue.queuePosition}, Est. ~${data.queue.estimatedWaitMinutes} mins).`,
+      message: `Walk-in token ${data.token.displayCode} issued for ${data.token.patient?.name} (Pos #${data.queue.queuePosition}, Est. ~${data.queue.estimatedWaitMinutes}m).`,
     });
     setActiveTab('queue');
     setQueueFilter('waiting');
@@ -228,8 +229,8 @@ function ReceptionistDashboard() {
       title="Receptionist Desk"
       subtitle={
         assignedDepartment
-          ? `Managing ${assignedDepartment.name} (${assignedDepartment.code}) queue`
-          : 'Register walk-in patients and manage hospital department queues'
+          ? `${assignedDepartment.name} (${assignedDepartment.code}) Desk`
+          : 'Walk-in registration & department queue control'
       }
       user={user}
       navItems={navItems}
@@ -258,7 +259,7 @@ function ReceptionistDashboard() {
                   role="status"
                   aria-hidden="true"
                 />
-                Refreshing...
+                Syncing...
               </>
             ) : (
               <>
@@ -272,7 +273,7 @@ function ReceptionistDashboard() {
     >
       {feedback.message && (
         <div
-          className={`alert alert-${feedback.type} alert-dismissible fade show py-2 small`}
+          className={`alert alert-${feedback.type} alert-dismissible fade show py-2 small rounded-3`}
           role="alert"
         >
           <i
@@ -293,9 +294,9 @@ function ReceptionistDashboard() {
       )}
 
       {loadingInitial ? (
-        <div className="ql-card p-5 text-center">
+        <div className="ql-card-static p-5 text-center">
           <div
-            className="spinner-border text-success mb-3"
+            className="spinner-border text-primary mb-3"
             role="status"
             aria-label="Loading receptionist dashboard"
           />
@@ -313,41 +314,96 @@ function ReceptionistDashboard() {
         />
       ) : (
         <div className="d-flex flex-column gap-4">
-          {/* Department Selector & Queue Status Bar */}
-          <div className="ql-card p-3 p-sm-4">
-            <div className="row align-items-center g-3">
-              <div className="col-md-6">
-                <label
-                  htmlFor="recep-dept-select"
-                  className="form-label small text-muted mb-1"
-                >
-                  Active Department Queue
-                </label>
-                {assignedDepartment ? (
-                  <div className="fw-bold fs-5 text-dark">
-                    {assignedDepartment.name} ({assignedDepartment.code})
-                  </div>
-                ) : (
-                  <select
-                    id="recep-dept-select"
-                    className="form-select"
-                    value={selectedDeptId}
-                    onChange={(e) => handleDepartmentChange(e.target.value)}
-                  >
-                    {departments.map((dept) => (
-                      <option key={dept._id} value={dept._id}>
-                        {dept.name} ({dept.code})
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
+          {/* 4 Compact Stat Widgets */}
+          <div className="row g-3">
+            <div className="col-6 col-xl-3">
+              <StatWidget
+                label="Waiting"
+                value={stats.waitingCount}
+                icon="bi-hourglass-split"
+                accent="amber"
+              />
+            </div>
+            <div className="col-6 col-xl-3">
+              <StatWidget
+                label="In Consultation"
+                value={stats.inConsultationCount}
+                icon="bi-person-video2"
+                accent="blue"
+              />
+            </div>
+            <div className="col-6 col-xl-3">
+              <StatWidget
+                label="Completed"
+                value={stats.completedCount}
+                icon="bi-check2-circle"
+                accent="teal"
+              />
+            </div>
+            <div className="col-6 col-xl-3">
+              <StatWidget
+                label="Skipped"
+                value={stats.skippedCount}
+                icon="bi-skip-forward"
+                accent="violet"
+              />
+            </div>
+          </div>
 
-              <div className="col-md-6 d-flex flex-wrap justify-content-md-end gap-2">
+          {/* 2-Column Mixed Analytics + Department Control */}
+          <div className="row g-3">
+            <div className="col-xl-7">
+              <QueueBreakdownChart
+                title="Today's Queue Breakdown"
+                segments={[
+                  { label: 'Waiting', value: stats.waitingCount, color: '#F59E0B' },
+                  {
+                    label: 'Consulting',
+                    value: stats.inConsultationCount,
+                    color: '#3867E8',
+                  },
+                  { label: 'Completed', value: stats.completedCount, color: '#12B8A6' },
+                  { label: 'Skipped', value: stats.skippedCount, color: '#64748B' },
+                ]}
+              />
+            </div>
+
+            <div className="col-xl-5">
+              <div className="ql-card-static p-3 p-sm-4 h-100 d-flex flex-column justify-content-between">
+                <div>
+                  <label
+                    htmlFor="recep-dept-select"
+                    className="form-label small text-muted fw-semibold mb-1"
+                  >
+                    Active Department Queue
+                  </label>
+                  {assignedDepartment ? (
+                    <div className="fw-bold fs-5 text-dark mb-2">
+                      {assignedDepartment.name}{' '}
+                      <span className="ql-dept-code ms-1">
+                        {assignedDepartment.code}
+                      </span>
+                    </div>
+                  ) : (
+                    <select
+                      id="recep-dept-select"
+                      className="form-select mb-2"
+                      value={selectedDeptId}
+                      onChange={(e) => handleDepartmentChange(e.target.value)}
+                    >
+                      {departments.map((dept) => (
+                        <option key={dept._id} value={dept._id}>
+                          {dept.name} ({dept.code})
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+
                 {queueSnapshot?.department && (
-                  <>
+                  <div className="d-flex flex-wrap gap-2 pt-2">
                     <span
-                      className={`badge px-3 py-2 rounded-pill ${
+                      className={`badge rounded-pill px-3 py-2 ${
                         queueSnapshot.department.isQueuePaused
                           ? 'bg-secondary-subtle text-secondary border'
                           : 'bg-success-subtle text-success border border-success-subtle'
@@ -357,53 +413,17 @@ function ReceptionistDashboard() {
                         ? 'Queue Paused'
                         : 'Queue Active'}
                     </span>
-                    <span className="badge bg-light text-dark border px-3 py-2 rounded-pill">
-                      Avg ~{queueSnapshot.department.avgConsultationMinutes} min
+                    <span className="badge rounded-pill bg-light text-dark border px-3 py-2">
+                      Avg ~{queueSnapshot.department.avgConsultationMinutes}m/patient
                     </span>
-                  </>
+                  </div>
                 )}
               </div>
             </div>
           </div>
 
-          {/* Summary Stats */}
-          <div className="row g-3">
-            <div className="col-6 col-md-3">
-              <div className="ql-card p-3">
-                <div className="small text-muted">Waiting</div>
-                <div className="fs-4 fw-bold text-warning-emphasis">
-                  {stats.waitingCount}
-                </div>
-              </div>
-            </div>
-            <div className="col-6 col-md-3">
-              <div className="ql-card p-3">
-                <div className="small text-muted">In Consultation</div>
-                <div className="fs-4 fw-bold text-primary">
-                  {stats.inConsultationCount}
-                </div>
-              </div>
-            </div>
-            <div className="col-6 col-md-3">
-              <div className="ql-card p-3">
-                <div className="small text-muted">Completed</div>
-                <div className="fs-4 fw-bold text-success">
-                  {stats.completedCount}
-                </div>
-              </div>
-            </div>
-            <div className="col-6 col-md-3">
-              <div className="ql-card p-3">
-                <div className="small text-muted">Skipped</div>
-                <div className="fs-4 fw-bold text-secondary">
-                  {stats.skippedCount}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Queue Filter Tabs + Search + Table */}
-          <div className="ql-card p-4">
+          {/* Queue Management Table */}
+          <div className="ql-card-static p-4">
             <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 pb-3 mb-3 border-bottom">
               <div className="d-flex flex-wrap gap-2">
                 {QUEUE_FILTER_TABS.map((tab) => (
@@ -411,7 +431,7 @@ function ReceptionistDashboard() {
                     key={tab.key}
                     type="button"
                     onClick={() => setQueueFilter(tab.key)}
-                    className={`btn btn-sm px-3 ${
+                    className={`btn btn-sm px-3 rounded-3 ${
                       queueFilter === tab.key
                         ? 'btn-ql-primary'
                         : 'btn-light border text-dark'
@@ -429,7 +449,7 @@ function ReceptionistDashboard() {
                 <input
                   type="search"
                   className="form-control"
-                  placeholder="Search name, phone, or token..."
+                  placeholder="Search name, phone, token..."
                   aria-label="Search queue"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -440,7 +460,7 @@ function ReceptionistDashboard() {
             {loadingQueue ? (
               <div className="text-center py-4">
                 <div
-                  className="spinner-border spinner-border-sm text-success me-2"
+                  className="spinner-border spinner-border-sm text-primary me-2"
                   role="status"
                 />
                 <span className="small text-muted">Loading queue...</span>
@@ -450,7 +470,7 @@ function ReceptionistDashboard() {
                 tokens={filteredTokens}
                 emptyMessage={
                   searchQuery.trim()
-                    ? 'No patients match your search in this status.'
+                    ? 'No patients match your search.'
                     : `No ${queueFilter.replace('_', ' ')} patients today.`
                 }
                 onCancelToken={handleCancelToken}

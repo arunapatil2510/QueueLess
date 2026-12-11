@@ -134,7 +134,7 @@ function DepartmentManagementSection({
 
   return (
     <div className="d-flex flex-column gap-4">
-      <div className="ql-card p-4">
+      <div className="ql-card-static p-4">
         <div className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
           <div>
             <h5 className="fw-bold mb-1">Hospital Departments</h5>
@@ -340,16 +340,16 @@ function DepartmentManagementSection({
       </div>
 
       {/* Departments Table */}
-      <div className="ql-card p-4">
+      <div className="ql-card-static p-4">
         {departments.length === 0 ? (
           <div className="text-center py-4 text-muted small">
             No departments available.
           </div>
         ) : (
           <div className="table-responsive">
-            <table className="table align-middle mb-0">
-              <thead className="table-light">
-                <tr className="small text-muted">
+            <table className="table ql-table align-middle mb-0">
+              <thead>
+                <tr>
                   <th>Department</th>
                   <th>Avg Consult</th>
                   <th>Status</th>

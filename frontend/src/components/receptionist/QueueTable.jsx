@@ -17,15 +17,15 @@ function QueueTable({
 
   return (
     <div className="table-responsive">
-      <table className="table align-middle mb-0">
-        <thead className="table-light">
-          <tr className="small text-muted">
+      <table className="table ql-table align-middle mb-0">
+        <thead>
+          <tr>
             <th>Token</th>
             <th>Patient</th>
             <th>Source</th>
             <th>Status</th>
             <th>Queue Info</th>
-            <th className="text-end">Actions</th>
+            <th className="text-end">Action</th>
           </tr>
         </thead>
         <tbody>
@@ -36,11 +36,11 @@ function QueueTable({
 
             return (
               <tr key={token._id}>
-                <td>
-                  <span className="fw-bold text-dark">{token.displayCode}</span>
+                <td className="fw-bold text-dark tabular-nums">
+                  {token.displayCode}
                 </td>
                 <td>
-                  <div className="fw-medium text-dark">
+                  <div className="fw-semibold text-dark">
                     {token.patient?.name || 'Unknown'}
                   </div>
                   <div className="small text-muted">
@@ -48,7 +48,7 @@ function QueueTable({
                   </div>
                 </td>
                 <td>
-                  <span className="badge bg-light text-dark border text-capitalize">
+                  <span className="badge bg-light text-dark border">
                     {token.source === 'walk_in' ? 'Walk-in' : 'Online'}
                   </span>
                 </td>
@@ -59,18 +59,18 @@ function QueueTable({
                   {isWaiting ? (
                     <>
                       Pos <strong>#{token.queuePosition}</strong> &bull; ~
-                      {token.estimatedWaitMinutes} mins
+                      {token.estimatedWaitMinutes}m
                     </>
                   ) : token.status === 'in_consultation' ? (
                     <span>
                       {token.doctor?.name
                         ? `Dr. ${token.doctor.name}`
-                        : 'In Consultation'}
+                        : 'Consulting'}
                     </span>
                   ) : token.status === 'completed' ? (
                     <span>
                       {token.doctor?.name
-                        ? `Served by ${token.doctor.name}`
+                        ? `Dr. ${token.doctor.name}`
                         : 'Completed'}
                     </span>
                   ) : (
@@ -104,7 +104,7 @@ function QueueTable({
                     ) : (
                       <button
                         type="button"
-                        className="btn btn-outline-danger btn-sm"
+                        className="btn btn-outline-danger btn-sm rounded-3"
                         disabled={cancellingTokenId !== null}
                         onClick={() => setConfirmId(token._id)}
                       >

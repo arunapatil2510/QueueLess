@@ -1,23 +1,38 @@
 import SectionHeader from '../common/SectionHeader';
 import { HOW_IT_WORKS_STEPS } from '../../data/landingData';
 
+const STEP_COLORS = [
+  'linear-gradient(135deg, #3867E8, #42C6E8)',
+  'linear-gradient(135deg, #8B72E8, #3867E8)',
+  'linear-gradient(135deg, #12B8A6, #42C6E8)',
+  'linear-gradient(135deg, #101B35, #3867E8)',
+];
+
 function HowItWorksSection() {
   return (
-    <section id="how-it-works" className="ql-section bg-light">
-      <div className="container">
+    <section id="how-it-works" className="ql-section">
+      <div className="container-fluid container-xxl px-3 px-lg-4">
         <SectionHeader
-          eyebrow="Simple Workflow"
+          eyebrow="Simple 4-Step Flow"
           title="How QueueLess Works"
-          subtitle="Designed for both online patients and walk-in hospital visitors to move through consultations smoothly without crowding."
+          subtitle="Built for both online patients and walk-in hospital visitors to move through outpatient care smoothly."
         />
 
         <div className="row g-4">
-          {HOW_IT_WORKS_STEPS.map((item) => (
+          {HOW_IT_WORKS_STEPS.map((item, idx) => (
             <div key={item.step} className="col-md-6 col-lg-3">
-              <div className="ql-card h-100 p-4">
+              <div className="ql-card h-100 p-4 d-flex flex-column">
                 <div className="d-flex justify-content-between align-items-center mb-3">
-                  <span className="ql-icon-box">
-                    <i className={`bi ${item.icon}`} aria-hidden="true" />
+                  <span
+                    className="d-inline-flex align-items-center justify-content-center text-white rounded-4"
+                    style={{
+                      width: '48px',
+                      height: '48px',
+                      background: STEP_COLORS[idx % STEP_COLORS.length],
+                      boxShadow: '0 8px 18px rgba(16, 27, 53, 0.14)',
+                    }}
+                  >
+                    <i className={`bi ${item.icon} fs-5`} aria-hidden="true" />
                   </span>
                   <span className="ql-step-badge">{item.step}</span>
                 </div>

@@ -13,48 +13,53 @@ function DashboardLayout({
   children,
 }) {
   const { isConnected } = useSocket();
+
   return (
-    <div className="d-flex flex-column min-vh-100 bg-light">
+    <div className="d-flex flex-column min-vh-100">
       <Navbar />
 
-      <div className="container-fluid container-xl flex-grow-1 py-4">
-        <div className="row g-4">
-          {/* Sidebar */}
-          <aside className="col-lg-3">
-            <div className="ql-card p-3 p-lg-4 sticky-lg-top" style={{ top: '84px' }}>
-              <div className="d-flex align-items-center gap-3 pb-3 mb-3 border-bottom">
-                <span className="ql-icon-box flex-shrink-0">
-                  <i className="bi bi-person-circle" aria-hidden="true" />
+      <div className="container-fluid flex-grow-1 px-3 px-lg-4 px-xxl-5 py-4">
+        <div className="row g-4 align-items-start">
+          {/* Dark Navy Glass Sidebar */}
+          <aside className="col-lg-4 col-xl-3">
+            <div
+              className="ql-sidebar p-4 sticky-lg-top"
+              style={{ top: '82px' }}
+            >
+              <div className="d-flex align-items-center gap-3 pb-3 mb-3 border-bottom border-light border-opacity-10">
+                <span className="ql-icon-box-solid flex-shrink-0">
+                  <i className="bi bi-person-badge" aria-hidden="true" />
                 </span>
-                <div className="overflow-hidden">
-                  <div className="fw-bold text-dark text-truncate">
+                <div className="min-w-0 flex-grow-1">
+                  <div className="fw-bold text-white fs-6 text-truncate">
                     {user?.name}
                   </div>
-                  <div className="small text-muted text-truncate">
+                  <div className="small text-light opacity-75 text-truncate">
                     {user?.phone}
                   </div>
-                  <span className="badge bg-success-subtle text-success border border-success-subtle text-uppercase mt-1">
-                    {user?.role}
-                  </span>
                 </div>
               </div>
 
-              {user?.email && (
-                <div className="small text-muted mb-2 text-truncate">
-                  <i className="bi bi-envelope me-2" aria-hidden="true" />
-                  {user.email}
-                </div>
-              )}
+              <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
+                <span className="badge rounded-pill bg-info bg-opacity-25 text-info border border-info border-opacity-25 text-uppercase px-3 py-1">
+                  {user?.role}
+                </span>
+                {user?.department && (
+                  <span className="badge rounded-pill bg-white bg-opacity-10 text-light border border-light border-opacity-10 px-2 py-1">
+                    {user.department.code}
+                  </span>
+                )}
+              </div>
 
               {user?.department && (
-                <div className="small text-muted mb-3 text-truncate">
-                  <i className="bi bi-hospital me-2" aria-hidden="true" />
-                  {user.department.name} ({user.department.code})
+                <div className="small text-light opacity-75 mb-3 d-flex align-items-center gap-2">
+                  <i className="bi bi-hospital text-info flex-shrink-0" />
+                  <span className="text-truncate">{user.department.name}</span>
                 </div>
               )}
 
               <nav aria-label="Dashboard navigation">
-                <div className="nav flex-row flex-lg-column gap-2">
+                <div className="d-flex flex-wrap flex-lg-column gap-2">
                   {navItems.map((item) => {
                     const isActive = activeTab === item.key;
                     return (
@@ -62,20 +67,20 @@ function DashboardLayout({
                         key={item.key}
                         type="button"
                         onClick={() => onTabChange(item.key)}
-                        className={`btn text-start d-flex align-items-center justify-content-between px-3 py-2 rounded-3 ${
-                          isActive
-                            ? 'btn-ql-primary'
-                            : 'btn-light text-dark border'
+                        className={`btn ql-sidebar-btn text-start d-flex align-items-center justify-content-between gap-2 w-100-lg ${
+                          isActive ? 'active' : ''
                         }`}
                       >
-                        <span>
-                          <i className={`bi ${item.icon} me-2`} aria-hidden="true" />
-                          {item.label}
+                        <span className="d-flex align-items-center gap-2">
+                          <i className={`bi ${item.icon} flex-shrink-0`} aria-hidden="true" />
+                          <span>{item.label}</span>
                         </span>
                         {item.badge !== undefined && (
                           <span
-                            className={`badge rounded-pill ${
-                              isActive ? 'bg-white text-dark' : 'bg-secondary-subtle text-dark'
+                            className={`badge rounded-pill flex-shrink-0 ${
+                              isActive
+                                ? 'bg-white text-dark'
+                                : 'bg-white bg-opacity-10 text-light'
                             }`}
                           >
                             {item.badge}
@@ -86,32 +91,51 @@ function DashboardLayout({
                   })}
                 </div>
               </nav>
+
+              <div className="mt-4 pt-3 border-top border-light border-opacity-10 d-none d-lg-flex align-items-center justify-content-between small">
+                <span className="text-light opacity-75">Real-Time Sync</span>
+                <span className="d-inline-flex align-items-center gap-2 fw-semibold">
+                  <span
+                    className={`ql-live-dot ${
+                      isConnected ? 'bg-info' : 'bg-warning'
+                    }`}
+                  />
+                  {isConnected ? 'Live' : 'Syncing'}
+                </span>
+              </div>
             </div>
           </aside>
 
-          {/* Main Content */}
-          <main className="col-lg-9">
-            <div className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
-              <div>
-                <div className="d-flex align-items-center gap-2 mb-1">
-                  <h2 className="fw-bold mb-0">{title}</h2>
-                  <span
-                    className={`badge rounded-pill ${
-                      isConnected
-                        ? 'bg-success-subtle text-success border border-success-subtle'
-                        : 'bg-secondary-subtle text-secondary border'
-                    }`}
-                  >
-                    <i
-                      className="bi bi-circle-fill me-1"
-                      style={{ fontSize: '0.45rem' }}
-                    />
-                    {isConnected ? 'Live' : 'Connecting'}
-                  </span>
+          {/* Main Workspace */}
+          <main className="col-lg-8 col-xl-9">
+            <div className="ql-glass p-3 p-sm-4 mb-4">
+              <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div>
+                  <div className="d-flex align-items-center gap-2 mb-1">
+                    <h2 className="fw-bold mb-0 fs-3">{title}</h2>
+                    <span
+                      className={`badge rounded-pill d-inline-flex align-items-center gap-1 d-lg-none ${
+                        isConnected
+                          ? 'bg-success-subtle text-success border border-success-subtle'
+                          : 'bg-secondary-subtle text-secondary border'
+                      }`}
+                    >
+                      <span
+                        className={`ql-live-dot ${
+                          isConnected ? 'bg-success' : 'bg-secondary'
+                        }`}
+                      />
+                      {isConnected ? 'Live' : 'Syncing'}
+                    </span>
+                  </div>
+                  {subtitle && (
+                    <p className="text-muted small mb-0">{subtitle}</p>
+                  )}
                 </div>
-                {subtitle && <p className="text-muted small mb-0">{subtitle}</p>}
+                {actions && (
+                  <div className="d-flex flex-wrap gap-2">{actions}</div>
+                )}
               </div>
-              {actions && <div className="d-flex gap-2">{actions}</div>}
             </div>
 
             {children}

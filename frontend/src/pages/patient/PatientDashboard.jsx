@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import DashboardLayout from '../../components/dashboard/DashboardLayout';
+import StatWidget from '../../components/dashboard/StatWidget';
 import ActiveTokenCard from '../../components/patient/ActiveTokenCard';
 import StatusBadge from '../../components/common/StatusBadge';
 import { useAuth } from '../../context/useAuth';
@@ -108,6 +109,21 @@ function PatientDashboard() {
     [tokens]
   );
 
+  const completedCount = useMemo(
+    () => tokens.filter((t) => t.status === 'completed').length,
+    [tokens]
+  );
+
+  const nearestWaitMins = useMemo(() => {
+    if (activeTokens.length === 0) return '—';
+    const min = Math.min(
+      ...activeTokens.map((t) =>
+        t.status === 'in_consultation' ? 0 : t.estimatedWaitMinutes ?? 0
+      )
+    );
+    return `${min}m`;
+  }, [activeTokens]);
+
   const activeDepartmentIds = useMemo(
     () =>
       new Set(
@@ -118,7 +134,6 @@ function PatientDashboard() {
     [activeTokens]
   );
 
-  // Subscribe only to departments where the patient currently holds an active token
   const activeDeptKey = useMemo(
     () => Array.from(activeDepartmentIds).sort().join(','),
     [activeDepartmentIds]
@@ -227,7 +242,7 @@ function PatientDashboard() {
   const navItems = [
     {
       key: 'queue',
-      label: 'Book & Track Queue',
+      label: 'Queue & Booking',
       icon: 'bi-ticket-perforated',
       badge: activeTokens.length,
     },
@@ -246,8 +261,8 @@ function PatientDashboard() {
 
   return (
     <DashboardLayout
-      title="Patient Portal"
-      subtitle="Book a virtual token, track your queue position, and view estimated wait times"
+      title={`Welcome, ${user?.name || 'Patient'}`}
+      subtitle="Live virtual tokens, queue progress, and department booking"
       user={user}
       navItems={navItems}
       activeTab={activeTab}
@@ -279,7 +294,7 @@ function PatientDashboard() {
     >
       {feedback.message && (
         <div
-          className={`alert alert-${feedback.type} alert-dismissible fade show py-2 small`}
+          className={`alert alert-${feedback.type} alert-dismissible fade show py-2 small rounded-3`}
           role="alert"
         >
           <i
@@ -300,38 +315,73 @@ function PatientDashboard() {
       )}
 
       {loadingInitial ? (
-        <div className="ql-card p-5 text-center">
+        <div className="ql-card-static p-5 text-center">
           <div
-            className="spinner-border text-success mb-3"
+            className="spinner-border text-primary mb-3"
             role="status"
             aria-label="Loading patient dashboard"
           />
           <p className="text-muted small mb-0">
-            Loading hospital departments and your tokens...
+            Loading departments and your queue tokens...
           </p>
         </div>
       ) : activeTab === 'queue' ? (
         <div className="d-flex flex-column gap-4">
-          {/* Active Tokens Section */}
+          {/* Compact KPI Strip */}
+          <div className="row g-3">
+            <div className="col-6 col-xl-3">
+              <StatWidget
+                label="Active Tokens"
+                value={activeTokens.length}
+                icon="bi-ticket-perforated"
+                accent="blue"
+              />
+            </div>
+            <div className="col-6 col-xl-3">
+              <StatWidget
+                label="Nearest Est. Wait"
+                value={nearestWaitMins}
+                icon="bi-clock-history"
+                accent="teal"
+              />
+            </div>
+            <div className="col-6 col-xl-3">
+              <StatWidget
+                label="Completed Visits"
+                value={completedCount}
+                icon="bi-check2-circle"
+                accent="violet"
+              />
+            </div>
+            <div className="col-6 col-xl-3">
+              <StatWidget
+                label="Active Units"
+                value={departments.length}
+                icon="bi-hospital"
+                accent="navy"
+              />
+            </div>
+          </div>
+
+          {/* Active Tokens */}
           <section>
             <div className="d-flex justify-content-between align-items-center mb-3">
               <h5 className="fw-bold mb-0">
-                Your Active Tokens ({activeTokens.length})
+                Active Tokens ({activeTokens.length})
               </h5>
-              <span className="small text-muted">
-                Click Refresh on any card for latest wait estimate
+              <span className="badge rounded-pill bg-white border text-muted">
+                Real-Time Sync Enabled
               </span>
             </div>
 
             {activeTokens.length === 0 ? (
-              <div className="ql-card p-4 text-center">
+              <div className="ql-card-static p-4 text-center">
                 <span className="ql-icon-box mx-auto mb-2">
                   <i className="bi bi-ticket-detailed" aria-hidden="true" />
                 </span>
                 <h6 className="fw-bold mb-1">No Active Tokens</h6>
                 <p className="text-muted small mb-0">
-                  Select an active hospital department below to generate a
-                  virtual token.
+                  Choose a department below to generate a virtual token.
                 </p>
               </div>
             ) : (
@@ -351,15 +401,14 @@ function PatientDashboard() {
             )}
           </section>
 
-          {/* Department Selection & Token Generation */}
-          <section className="ql-card p-4">
+          {/* Department Booking Grid */}
+          <section className="ql-card-static p-4">
             <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 pb-3 mb-4 border-bottom">
               <div>
-                <h5 className="fw-bold mb-1">Generate a Virtual Token</h5>
-                <p className="text-muted small mb-0">
-                  Choose a department below. One active token per department per
-                  day is allowed.
-                </p>
+                <h5 className="fw-bold mb-0">Book Department Token</h5>
+                <small className="text-muted">
+                  1 active token per department per day
+                </small>
               </div>
 
               {departments.length > 0 && (
@@ -404,7 +453,7 @@ function PatientDashboard() {
                     ) : (
                       <>
                         <i className="bi bi-plus-circle me-1" />
-                        Generate Token
+                        Get Token
                       </>
                     )}
                   </button>
@@ -414,7 +463,7 @@ function PatientDashboard() {
 
             {departments.length === 0 ? (
               <div className="text-center py-4 text-muted small">
-                No active departments are currently available.
+                No active departments available.
               </div>
             ) : (
               <div className="row g-3">
@@ -427,13 +476,16 @@ function PatientDashboard() {
                     generatingDeptId !== null;
 
                   return (
-                    <div key={dept._id} className="col-md-6">
+                    <div key={dept._id} className="col-md-6 col-xl-4">
                       <div
-                        className={`p-3 rounded-3 border h-100 d-flex flex-column ${
-                          isSelected
-                            ? 'border-success bg-success-subtle bg-opacity-10'
-                            : 'bg-white'
+                        className={`ql-card p-3 h-100 d-flex flex-column ${
+                          isSelected ? 'border-primary' : ''
                         }`}
+                        style={
+                          isSelected
+                            ? { outline: '2px solid rgba(56, 103, 232, 0.45)' }
+                            : undefined
+                        }
                         role="button"
                         tabIndex={0}
                         onClick={() => setSelectedDeptId(dept._id)}
@@ -445,34 +497,27 @@ function PatientDashboard() {
                         }}
                       >
                         <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
-                          <div>
-                            <span className="ql-dept-code me-2">
-                              {dept.code}
-                            </span>
-                            <span className="fw-bold text-dark">
-                              {dept.name}
-                            </span>
-                          </div>
+                          <span className="ql-dept-code">{dept.code}</span>
                           {dept.isQueuePaused ? (
-                            <span className="badge bg-secondary-subtle text-secondary border">
+                            <span className="badge rounded-pill bg-secondary-subtle text-secondary border">
                               Paused
                             </span>
                           ) : (
-                            <span className="badge bg-success-subtle text-success border border-success-subtle">
+                            <span className="badge rounded-pill bg-success-subtle text-success border border-success-subtle">
                               Active
                             </span>
                           )}
                         </div>
 
+                        <h6 className="fw-bold mb-1">{dept.name}</h6>
                         <p className="text-muted small flex-grow-1 mb-3">
-                          {dept.description ||
-                            'Outpatient consultation queue.'}
+                          {dept.description || 'Outpatient consultation unit.'}
                         </p>
 
                         <div className="d-flex justify-content-between align-items-center pt-2 border-top">
-                          <span className="small text-muted">
-                            <i className="bi bi-clock me-1" />
-                            ~{dept.avgConsultationMinutes} min/patient
+                          <span className="small text-muted fw-medium">
+                            <i className="bi bi-clock me-1 text-primary" />~
+                            {dept.avgConsultationMinutes}m
                           </span>
                           <button
                             type="button"
@@ -491,10 +536,10 @@ function PatientDashboard() {
                             {generatingDeptId === dept._id
                               ? 'Booking...'
                               : hasActive
-                              ? 'Active Token'
+                              ? 'Active'
                               : dept.isQueuePaused
                               ? 'Paused'
-                              : 'Get Token'}
+                              : 'Book Token'}
                           </button>
                         </div>
                       </div>
@@ -507,20 +552,22 @@ function PatientDashboard() {
         </div>
       ) : (
         /* Token History Tab */
-        <section className="ql-card p-4">
-          <h5 className="fw-bold mb-3">
-            Previous &amp; Completed Tokens ({previousTokens.length})
-          </h5>
+        <section className="ql-card-static p-4">
+          <div className="d-flex justify-content-between align-items-center mb-3">
+            <h5 className="fw-bold mb-0">
+              Token History ({previousTokens.length})
+            </h5>
+          </div>
 
           {previousTokens.length === 0 ? (
             <div className="text-center py-4 text-muted small">
-              No completed, skipped, or cancelled tokens found yet.
+              No completed, skipped, or cancelled tokens yet.
             </div>
           ) : (
             <div className="table-responsive">
-              <table className="table align-middle mb-0">
-                <thead className="table-light">
-                  <tr className="small text-muted">
+              <table className="table ql-table align-middle mb-0">
+                <thead>
+                  <tr>
                     <th>Token</th>
                     <th>Department</th>
                     <th>Date</th>
@@ -531,15 +578,20 @@ function PatientDashboard() {
                 <tbody>
                   {previousTokens.map((token) => (
                     <tr key={token._id}>
-                      <td className="fw-bold text-dark">
+                      <td className="fw-bold text-dark tabular-nums">
                         {token.displayCode}
                       </td>
                       <td>
-                        {token.department?.name} ({token.department?.code})
+                        <span className="fw-medium">{token.department?.name}</span>{' '}
+                        <span className="ql-dept-code ms-1">
+                          {token.department?.code}
+                        </span>
                       </td>
                       <td className="small text-muted">{token.dateKey}</td>
-                      <td className="small text-capitalize">
-                        {token.source === 'walk_in' ? 'Walk-in' : 'Online'}
+                      <td>
+                        <span className="badge bg-light text-dark border">
+                          {token.source === 'walk_in' ? 'Walk-in' : 'Online'}
+                        </span>
                       </td>
                       <td>
                         <StatusBadge status={token.status} />

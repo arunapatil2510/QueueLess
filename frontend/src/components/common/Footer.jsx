@@ -7,25 +7,24 @@ const CURRENT_YEAR = new Date().getFullYear();
 function Footer() {
   return (
     <footer className="ql-footer pt-5 pb-4 mt-auto">
-      <div className="container">
-        <div className="row g-4 pb-4 border-bottom border-secondary border-opacity-25">
+      <div className="container-fluid px-3 px-lg-4 px-xxl-5">
+        <div className="row g-4 pb-4 border-bottom border-light border-opacity-10">
           <div className="col-lg-4 col-md-6">
             <div className="mb-3">
               <BrandLogo lightText />
             </div>
-            <p className="small text-secondary mb-3" style={{ maxWidth: '320px' }}>
-              A modern virtual token and hospital queue management platform built
-              to reduce physical waiting lines and improve outpatient care
-              coordination.
+            <p className="small text-secondary mb-3" style={{ maxWidth: '340px' }}>
+              Virtual hospital token &amp; real-time outpatient queue platform
+              connecting patients, receptionists, doctors, and administrators.
             </p>
-            <div className="d-flex align-items-center gap-2 small text-light opacity-75">
-              <i className="bi bi-shield-check text-info" />
-              <span>Single Hospital Multi-Department Portal</span>
+            <div className="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-white bg-opacity-10 small text-light">
+              <span className="ql-live-dot bg-info" />
+              <span>Real-Time Socket.IO Queue Sync</span>
             </div>
           </div>
 
           <div className="col-lg-2 col-md-6 col-6">
-            <h6 className="text-white fw-semibold mb-3">Navigation</h6>
+            <h6 className="text-white fw-semibold mb-3">Platform</h6>
             <ul className="list-unstyled d-flex flex-column gap-2 small mb-0">
               <li>
                 <a href="/#top">Home</a>
@@ -48,7 +47,8 @@ function Footer() {
               {HOSPITAL_DEPARTMENTS.map((dept) => (
                 <li key={dept.id}>
                   <a href="/#departments">
-                    {dept.name} ({dept.code})
+                    {dept.name}{' '}
+                    <span className="opacity-75">({dept.code})</span>
                   </a>
                 </li>
               ))}
@@ -59,27 +59,36 @@ function Footer() {
             <h6 className="text-white fw-semibold mb-3">Portals</h6>
             <ul className="list-unstyled d-flex flex-column gap-2 small mb-3">
               <li>
-                <Link to="/register">Patient Registration</Link>
+                <Link to="/register">
+                  <i className="bi bi-person-plus me-2 text-info" />
+                  Patient Registration
+                </Link>
               </li>
               <li>
-                <Link to="/login">Patient Login</Link>
+                <Link to="/login">
+                  <i className="bi bi-box-arrow-in-right me-2 text-info" />
+                  Patient Login
+                </Link>
               </li>
               <li>
-                <Link to="/login">Staff &amp; Admin Login</Link>
+                <Link to="/login">
+                  <i className="bi bi-shield-lock me-2 text-info" />
+                  Staff &amp; Admin Login
+                </Link>
               </li>
             </ul>
             <p className="small text-secondary mb-0">
-              Note: Doctor and receptionist accounts are provisioned exclusively
-              by the Hospital Administrator.
+              Doctor &amp; receptionist credentials are issued by the Hospital
+              Administrator.
             </p>
           </div>
         </div>
 
         <div className="d-flex flex-column flex-sm-row justify-content-between align-items-center pt-4 gap-2 small text-secondary">
           <span>
-            &copy; {CURRENT_YEAR} QueueLess Hospital Queue Management System.
+            &copy; {CURRENT_YEAR} QueueLess — Smart Hospital Queue Management.
           </span>
-          <span>Built with React, Bootstrap &amp; Node.js</span>
+          <span>React &bull; Node.js &bull; Express &bull; MongoDB &bull; Socket.IO</span>
         </div>
       </div>
     </footer>
