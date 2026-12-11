@@ -11,7 +11,7 @@ const STEP_COLORS = [
 function HowItWorksSection() {
   return (
     <section id="how-it-works" className="ql-section">
-      <div className="container-fluid container-xxl px-3 px-lg-4">
+      <div className="container-fluid px-3 px-lg-4 px-xxl-5">
         <SectionHeader
           eyebrow="Simple 4-Step Flow"
           title="How QueueLess Works"

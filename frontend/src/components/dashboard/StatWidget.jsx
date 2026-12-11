@@ -23,7 +23,7 @@ function StatWidget({ label, value, icon, accent = 'blue', hint }) {
       >
         <i className={`bi ${icon} fs-5`} aria-hidden="true" />
       </div>
-      <div className="overflow-hidden">
+      <div className="min-w-0 flex-grow-1">
         <div className="small text-muted fw-medium text-truncate">{label}</div>
         <div className="fs-3 fw-bold font-heading tabular-nums lh-sm text-dark">
           {value}

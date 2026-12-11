@@ -51,67 +51,67 @@ export const HOW_IT_WORKS_STEPS = [
     step: '01',
     title: 'Register or Visit Reception',
     description:
-      'Patients can register online in seconds, while walk-in visitors are quickly registered at the hospital reception desk.',
+      'Register online in seconds, or get checked in at the hospital reception desk for walk-in visits.',
     icon: 'bi-person-plus',
   },
   {
     step: '02',
     title: 'Select a Department',
     description:
-      'Choose from five specialized hospital departments. Each department operates its own independent, isolated queue.',
+      'Choose from five specialized units. Every department runs its own independent queue.',
     icon: 'bi-hospital',
   },
   {
     step: '03',
     title: 'Generate Virtual Token',
     description:
-      'Receive a unique daily department token (such as GM-014) safely without duplicate active tokens for the same visit.',
+      'Receive a unique daily department token (like GM-014) with duplicate-booking protection.',
     icon: 'bi-ticket-perforated',
   },
   {
     step: '04',
-    title: 'Track Position & Wait Time',
+    title: 'Track Live Wait Time',
     description:
-      'Monitor your live queue position and dynamically calculated estimated wait time before entering the consultation room.',
+      'Watch your queue position and dynamically calculated wait time update automatically.',
     icon: 'bi-clock-history',
   },
 ];
 
 export const PLATFORM_FEATURES = [
   {
-    title: 'Independent Department Queues',
+    title: 'Virtual Token Booking',
     description:
-      'General Medicine, Dermatology, Orthopaedics, Paediatrics, and Dental each run separate queues so delays in one unit never stall another.',
+      'Generate digital outpatient tokens online or at the reception desk without standing in physical lines.',
+    icon: 'bi-ticket-perforated',
+  },
+  {
+    title: 'Real-Time Queue Tracking',
+    description:
+      'Track your live queue position and currently serving token across every department in real time.',
+    icon: 'bi-broadcast',
+  },
+  {
+    title: 'Estimated Waiting Time',
+    description:
+      'Dynamic waiting time estimates calculated from patients ahead and each department’s consultation pace.',
+    icon: 'bi-clock-history',
+  },
+  {
+    title: 'Smart Queue Notifications',
+    description:
+      'Instant Socket.IO updates refresh your screen when doctors call the next patient, complete, or pause queues.',
+    icon: 'bi-bell',
+  },
+  {
+    title: 'Hospital Department Management',
+    description:
+      'Maintain independent queues, doctor assignments, and consultation benchmarks for every department.',
+    icon: 'bi-hospital',
+  },
+  {
+    title: 'Digital Queue Management',
+    description:
+      'Coordinated consoles for Receptionists, Doctors, and Administrators with atomic concurrency protection.',
     icon: 'bi-diagram-3',
-  },
-  {
-    title: 'Online & Walk-In Token Support',
-    description:
-      'Supports both self-service online tokens from patients and receptionist-issued tokens for walk-in visitors in one unified queue.',
-    icon: 'bi-people',
-  },
-  {
-    title: 'Dynamic Wait-Time Estimates',
-    description:
-      'Wait times adjust automatically based on patients ahead in the queue and each department’s average consultation duration.',
-    icon: 'bi-speedometer2',
-  },
-  {
-    title: 'Safe Concurrent Token Handling',
-    description:
-      'Engineered to prevent duplicate active tokens per patient per day and keep sequential numbering accurate under simultaneous requests.',
-    icon: 'bi-shield-check',
-  },
-  {
-    title: 'Dedicated Doctor Console',
-    description:
-      'Assigned doctors can call the next patient, skip absent tokens, mark consultations complete, or pause and resume queue flow.',
-    icon: 'bi-clipboard2-pulse',
-  },
-  {
-    title: 'Admin Oversight & Reports',
-    description:
-      'Hospital administrators manage departments, create staff accounts, assign doctors, and monitor live queues and operational summaries.',
-    icon: 'bi-bar-chart-line',
   },
 ];

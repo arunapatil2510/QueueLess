@@ -11,12 +11,18 @@ export async function fetchAdminUsersRequest(params = {}) {
 }
 
 export async function createStaffRequest(payload) {
-  const { data } = await apiClient.post('/admin/staff', payload);
+  const isFormData = payload instanceof FormData;
+  const { data } = await apiClient.post('/admin/staff', payload, {
+    headers: isFormData ? { 'Content-Type': 'multipart/form-data' } : undefined,
+  });
   return data;
 }
 
 export async function updateStaffRequest(staffId, payload) {
-  const { data } = await apiClient.put(`/admin/staff/${staffId}`, payload);
+  const isFormData = payload instanceof FormData;
+  const { data } = await apiClient.put(`/admin/staff/${staffId}`, payload, {
+    headers: isFormData ? { 'Content-Type': 'multipart/form-data' } : undefined,
+  });
   return data;
 }
 

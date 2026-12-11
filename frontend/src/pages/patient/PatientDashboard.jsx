@@ -329,7 +329,7 @@ function PatientDashboard() {
         <div className="d-flex flex-column gap-4">
           {/* Compact KPI Strip */}
           <div className="row g-3">
-            <div className="col-6 col-xl-3">
+            <div className="col-12 col-sm-6 col-xl-3">
               <StatWidget
                 label="Active Tokens"
                 value={activeTokens.length}
@@ -337,7 +337,7 @@ function PatientDashboard() {
                 accent="blue"
               />
             </div>
-            <div className="col-6 col-xl-3">
+            <div className="col-12 col-sm-6 col-xl-3">
               <StatWidget
                 label="Nearest Est. Wait"
                 value={nearestWaitMins}
@@ -345,7 +345,7 @@ function PatientDashboard() {
                 accent="teal"
               />
             </div>
-            <div className="col-6 col-xl-3">
+            <div className="col-12 col-sm-6 col-xl-3">
               <StatWidget
                 label="Completed Visits"
                 value={completedCount}
@@ -353,7 +353,7 @@ function PatientDashboard() {
                 accent="violet"
               />
             </div>
-            <div className="col-6 col-xl-3">
+            <div className="col-12 col-sm-6 col-xl-3">
               <StatWidget
                 label="Active Units"
                 value={departments.length}
@@ -412,7 +412,7 @@ function PatientDashboard() {
               </div>
 
               {departments.length > 0 && (
-                <div className="d-flex flex-column flex-sm-row gap-2">
+                <div className="d-flex flex-column flex-sm-row gap-2 w-100 w-md-auto">
                   <select
                     className="form-select form-select-sm"
                     aria-label="Select Department"
@@ -564,43 +564,77 @@ function PatientDashboard() {
               No completed, skipped, or cancelled tokens yet.
             </div>
           ) : (
-            <div className="table-responsive">
-              <table className="table ql-table align-middle mb-0">
-                <thead>
-                  <tr>
-                    <th>Token</th>
-                    <th>Department</th>
-                    <th>Date</th>
-                    <th>Source</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {previousTokens.map((token) => (
-                    <tr key={token._id}>
-                      <td className="fw-bold text-dark tabular-nums">
+            <>
+              {/* Mobile Card View */}
+              <div className="d-md-none d-flex flex-column gap-3">
+                {previousTokens.map((token) => (
+                  <div
+                    key={token._id}
+                    className="p-3 rounded-4 bg-white border shadow-sm"
+                  >
+                    <div className="d-flex justify-content-between align-items-center mb-2">
+                      <span className="fw-bold text-dark tabular-nums fs-6">
                         {token.displayCode}
-                      </td>
-                      <td>
-                        <span className="fw-medium">{token.department?.name}</span>{' '}
-                        <span className="ql-dept-code ms-1">
-                          {token.department?.code}
-                        </span>
-                      </td>
-                      <td className="small text-muted">{token.dateKey}</td>
-                      <td>
-                        <span className="badge bg-light text-dark border">
-                          {token.source === 'walk_in' ? 'Walk-in' : 'Online'}
-                        </span>
-                      </td>
-                      <td>
-                        <StatusBadge status={token.status} />
-                      </td>
+                      </span>
+                      <StatusBadge status={token.status} />
+                    </div>
+                    <div className="small fw-medium text-dark mb-1">
+                      {token.department?.name}{' '}
+                      <span className="ql-dept-code ms-1">
+                        {token.department?.code}
+                      </span>
+                    </div>
+                    <div className="d-flex justify-content-between align-items-center small text-muted pt-2 border-top">
+                      <span>{token.dateKey}</span>
+                      <span>
+                        {token.source === 'walk_in' ? 'Walk-in' : 'Online'}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="table-responsive d-none d-md-block">
+                <table className="table ql-table align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Token</th>
+                      <th>Department</th>
+                      <th>Date</th>
+                      <th>Source</th>
+                      <th>Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {previousTokens.map((token) => (
+                      <tr key={token._id}>
+                        <td className="fw-bold text-dark tabular-nums">
+                          {token.displayCode}
+                        </td>
+                        <td>
+                          <span className="fw-medium">
+                            {token.department?.name}
+                          </span>{' '}
+                          <span className="ql-dept-code ms-1">
+                            {token.department?.code}
+                          </span>
+                        </td>
+                        <td className="small text-muted">{token.dateKey}</td>
+                        <td>
+                          <span className="badge bg-light text-dark border">
+                            {token.source === 'walk_in' ? 'Walk-in' : 'Online'}
+                          </span>
+                        </td>
+                        <td>
+                          <StatusBadge status={token.status} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </section>
       )}

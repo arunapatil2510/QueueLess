@@ -15,6 +15,11 @@ function sanitizeUser(user) {
     role: user.role,
     department: user.department || null,
     specialization: user.specialization || '',
+    qualification: user.qualification || '',
+    experienceYears: user.experienceYears ?? 0,
+    profileImage: user.profileImage || '',
+    bio: user.bio || '',
+    availability: user.availability || '',
     isWalkIn: user.isWalkIn,
     isActive: user.isActive,
     createdAt: user.createdAt,
@@ -57,6 +62,11 @@ export async function createStaffAccount(req, res, next) {
       role,
       departmentId,
       specialization,
+      qualification,
+      experienceYears,
+      profileImage,
+      bio,
+      availability,
     } = req.body;
 
     if (!name || !phone || !password || !role) {
@@ -71,6 +81,57 @@ export async function createStaffAccount(req, res, next) {
         success: false,
         message: 'Staff role must be either "doctor" or "receptionist"',
       });
+    }
+
+    const uploadedImagePath = req.file
+      ? `/uploads/doctors/${req.file.filename}`
+      : typeof profileImage === 'string' && profileImage.trim()
+      ? profileImage.trim()
+      : '';
+
+    let parsedExperience = 0;
+    if (role === 'doctor') {
+      if (!departmentId) {
+        return res.status(400).json({
+          success: false,
+          message: 'Department is required for doctor accounts',
+        });
+      }
+      if (!specialization || !String(specialization).trim()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Specialization is required for doctor accounts',
+        });
+      }
+      if (!qualification || !String(qualification).trim()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Qualification (e.g., MBBS, MD, MS) is required for doctors',
+        });
+      }
+      if (
+        experienceYears === undefined ||
+        experienceYears === null ||
+        experienceYears === ''
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: 'Years of experience is required for doctor accounts',
+        });
+      }
+      parsedExperience = Number(experienceYears);
+      if (Number.isNaN(parsedExperience) || parsedExperience < 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'Years of experience must be a valid non-negative number',
+        });
+      }
+      if (!uploadedImagePath) {
+        return res.status(400).json({
+          success: false,
+          message: 'Profile photograph is required for doctor accounts',
+        });
+      }
     }
 
     const trimmedPhone = String(phone).trim();
@@ -108,6 +169,13 @@ export async function createStaffAccount(req, res, next) {
       department: validDepartmentId,
       specialization:
         role === 'doctor' && specialization ? String(specialization).trim() : '',
+      qualification:
+        role === 'doctor' && qualification ? String(qualification).trim() : '',
+      experienceYears: role === 'doctor' ? parsedExperience : 0,
+      profileImage: role === 'doctor' ? uploadedImagePath : '',
+      bio: role === 'doctor' && bio ? String(bio).trim() : '',
+      availability:
+        role === 'doctor' && availability ? String(availability).trim() : '',
       isWalkIn: false,
       isActive: true,
     });
@@ -154,7 +222,18 @@ export async function updateStaffAccount(req, res, next) {
       });
     }
 
-    const { name, phone, email, specialization, departmentId } = req.body;
+    const {
+      name,
+      phone,
+      email,
+      specialization,
+      qualification,
+      experienceYears,
+      profileImage,
+      bio,
+      availability,
+      departmentId,
+    } = req.body;
 
     if (phone !== undefined) {
       const trimmedPhone = String(phone).trim();
@@ -192,8 +271,34 @@ export async function updateStaffAccount(req, res, next) {
     }
 
     if (name !== undefined) staff.name = String(name).trim();
-    if (specialization !== undefined && staff.role === 'doctor') {
-      staff.specialization = String(specialization).trim();
+    if (staff.role === 'doctor') {
+      if (specialization !== undefined) {
+        staff.specialization = String(specialization).trim();
+      }
+      if (qualification !== undefined) {
+        staff.qualification = String(qualification).trim();
+      }
+      if (experienceYears !== undefined && experienceYears !== '') {
+        const parsed = Number(experienceYears);
+        if (Number.isNaN(parsed) || parsed < 0) {
+          return res.status(400).json({
+            success: false,
+            message: 'Years of experience must be a valid non-negative number',
+          });
+        }
+        staff.experienceYears = parsed;
+      }
+      if (bio !== undefined) {
+        staff.bio = String(bio).trim();
+      }
+      if (availability !== undefined) {
+        staff.availability = String(availability).trim();
+      }
+      if (req.file) {
+        staff.profileImage = `/uploads/doctors/${req.file.filename}`;
+      } else if (typeof profileImage === 'string' && profileImage.trim()) {
+        staff.profileImage = profileImage.trim();
+      }
     }
 
     if (departmentId !== undefined) {

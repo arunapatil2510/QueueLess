@@ -54,7 +54,7 @@ function QueueBreakdownChart({ title = 'Queue Distribution', segments }) {
                         flexShrink: 0,
                       }}
                     />
-                    <div className="overflow-hidden">
+                    <div className="min-w-0 flex-grow-1">
                       <div
                         className="text-muted text-truncate"
                         style={{ fontSize: '0.72rem' }}

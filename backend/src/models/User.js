@@ -69,6 +69,35 @@ const userSchema = new mongoose.Schema(
       maxlength: [100, 'Specialization cannot exceed 100 characters'],
       default: '',
     },
+    qualification: {
+      type: String,
+      trim: true,
+      maxlength: [120, 'Qualification cannot exceed 120 characters'],
+      default: '',
+    },
+    experienceYears: {
+      type: Number,
+      min: [0, 'Experience years cannot be negative'],
+      max: [80, 'Experience years cannot exceed 80'],
+      default: 0,
+    },
+    profileImage: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    bio: {
+      type: String,
+      trim: true,
+      maxlength: [300, 'Bio cannot exceed 300 characters'],
+      default: '',
+    },
+    availability: {
+      type: String,
+      trim: true,
+      maxlength: [120, 'Availability cannot exceed 120 characters'],
+      default: '',
+    },
     isActive: {
       type: Boolean,
       default: true,

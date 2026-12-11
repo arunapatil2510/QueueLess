@@ -316,7 +316,7 @@ function ReceptionistDashboard() {
         <div className="d-flex flex-column gap-4">
           {/* 4 Compact Stat Widgets */}
           <div className="row g-3">
-            <div className="col-6 col-xl-3">
+            <div className="col-12 col-sm-6 col-xl-3">
               <StatWidget
                 label="Waiting"
                 value={stats.waitingCount}
@@ -324,7 +324,7 @@ function ReceptionistDashboard() {
                 accent="amber"
               />
             </div>
-            <div className="col-6 col-xl-3">
+            <div className="col-12 col-sm-6 col-xl-3">
               <StatWidget
                 label="In Consultation"
                 value={stats.inConsultationCount}
@@ -332,7 +332,7 @@ function ReceptionistDashboard() {
                 accent="blue"
               />
             </div>
-            <div className="col-6 col-xl-3">
+            <div className="col-12 col-sm-6 col-xl-3">
               <StatWidget
                 label="Completed"
                 value={stats.completedCount}
@@ -340,7 +340,7 @@ function ReceptionistDashboard() {
                 accent="teal"
               />
             </div>
-            <div className="col-6 col-xl-3">
+            <div className="col-12 col-sm-6 col-xl-3">
               <StatWidget
                 label="Skipped"
                 value={stats.skippedCount}
@@ -442,7 +442,7 @@ function ReceptionistDashboard() {
                 ))}
               </div>
 
-              <div className="input-group input-group-sm" style={{ maxWidth: '280px' }}>
+              <div className="input-group input-group-sm ql-search-box">
                 <span className="input-group-text bg-white">
                   <i className="bi bi-search text-muted" />
                 </span>

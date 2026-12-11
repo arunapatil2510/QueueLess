@@ -6,7 +6,7 @@ import {
   updateStaffRequest,
   updateStaffStatusRequest,
 } from '../../api/adminApi';
-import { getApiErrorMessage } from '../../api/axios';
+import { getApiErrorMessage, resolveMediaUrl } from '../../api/axios';
 
 const INITIAL_CREATE_FORM = {
   name: '',
@@ -16,6 +16,10 @@ const INITIAL_CREATE_FORM = {
   role: 'doctor',
   departmentId: '',
   specialization: '',
+  qualification: '',
+  experienceYears: '',
+  bio: '',
+  availability: '',
 };
 
 function StaffManagementSection({ departments, onDataChanged, onFeedback }) {
@@ -29,6 +33,8 @@ function StaffManagementSection({ departments, onDataChanged, onFeedback }) {
 
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [createForm, setCreateForm] = useState(INITIAL_CREATE_FORM);
+  const [createPhotoFile, setCreatePhotoFile] = useState(null);
+  const [createPhotoPreview, setCreatePhotoPreview] = useState('');
   const [submittingCreate, setSubmittingCreate] = useState(false);
 
   const [editingStaff, setEditingStaff] = useState(null);
@@ -38,11 +44,33 @@ function StaffManagementSection({ departments, onDataChanged, onFeedback }) {
     email: '',
     departmentId: '',
     specialization: '',
+    qualification: '',
+    experienceYears: '',
+    bio: '',
+    availability: '',
   });
+  const [editPhotoFile, setEditPhotoFile] = useState(null);
+  const [editPhotoPreview, setEditPhotoPreview] = useState('');
   const [submittingEdit, setSubmittingEdit] = useState(false);
 
   const [confirmStatusId, setConfirmStatusId] = useState(null);
   const [busyUserId, setBusyUserId] = useState(null);
+
+  useEffect(() => {
+    return () => {
+      if (createPhotoPreview.startsWith('blob:')) {
+        URL.revokeObjectURL(createPhotoPreview);
+      }
+    };
+  }, [createPhotoPreview]);
+
+  useEffect(() => {
+    return () => {
+      if (editPhotoPreview.startsWith('blob:')) {
+        URL.revokeObjectURL(editPhotoPreview);
+      }
+    };
+  }, [editPhotoPreview]);
 
   const loadUsers = useCallback(
     async (overrides = {}) => {
@@ -101,9 +129,59 @@ function StaffManagementSection({ departments, onDataChanged, onFeedback }) {
     };
   }, [onFeedback]);
 
+  function handleCreatePhotoChange(event) {
+    const file = event.target.files?.[0];
+    if (!file) {
+      setCreatePhotoFile(null);
+      setCreatePhotoPreview('');
+      return;
+    }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      onFeedback({
+        type: 'danger',
+        message: 'Please select a JPG, PNG, or WEBP photograph.',
+      });
+      return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      onFeedback({
+        type: 'danger',
+        message: 'Profile photograph must be 3 MB or smaller.',
+      });
+      return;
+    }
+    setCreatePhotoFile(file);
+    setCreatePhotoPreview(URL.createObjectURL(file));
+  }
+
+  function handleEditPhotoChange(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      onFeedback({
+        type: 'danger',
+        message: 'Please select a JPG, PNG, or WEBP photograph.',
+      });
+      return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      onFeedback({
+        type: 'danger',
+        message: 'Profile photograph must be 3 MB or smaller.',
+      });
+      return;
+    }
+    setEditPhotoFile(file);
+    setEditPhotoPreview(URL.createObjectURL(file));
+  }
+
   async function handleCreateSubmit(event) {
     event.preventDefault();
-    if (!createForm.name.trim() || !createForm.phone.trim() || !createForm.password) {
+    if (
+      !createForm.name.trim() ||
+      !createForm.phone.trim() ||
+      !createForm.password
+    ) {
       onFeedback({
         type: 'danger',
         message: 'Name, phone number, and password are required.',
@@ -111,26 +189,87 @@ function StaffManagementSection({ departments, onDataChanged, onFeedback }) {
       return;
     }
 
+    if (createForm.role === 'doctor') {
+      if (!createForm.departmentId) {
+        onFeedback({
+          type: 'danger',
+          message: 'Please assign a department for the doctor.',
+        });
+        return;
+      }
+      if (!createForm.specialization.trim()) {
+        onFeedback({
+          type: 'danger',
+          message: 'Specialization is required for doctors.',
+        });
+        return;
+      }
+      if (!createForm.qualification.trim()) {
+        onFeedback({
+          type: 'danger',
+          message: 'Qualification (e.g., MBBS, MD) is required for doctors.',
+        });
+        return;
+      }
+      const exp = Number(createForm.experienceYears);
+      if (
+        createForm.experienceYears === '' ||
+        Number.isNaN(exp) ||
+        exp < 0
+      ) {
+        onFeedback({
+          type: 'danger',
+          message: 'Years of experience must be a valid non-negative number.',
+        });
+        return;
+      }
+      if (!createPhotoFile) {
+        onFeedback({
+          type: 'danger',
+          message: 'Please upload a profile photograph for the doctor.',
+        });
+        return;
+      }
+    }
+
     setSubmittingCreate(true);
     try {
-      const payload = {
-        name: createForm.name.trim(),
-        phone: createForm.phone.trim(),
-        password: createForm.password,
-        role: createForm.role,
-      };
-      if (createForm.email.trim()) payload.email = createForm.email.trim();
-      if (createForm.departmentId) payload.departmentId = createForm.departmentId;
-      if (createForm.role === 'doctor' && createForm.specialization.trim()) {
-        payload.specialization = createForm.specialization.trim();
+      const formData = new FormData();
+      formData.append('name', createForm.name.trim());
+      formData.append('phone', createForm.phone.trim());
+      formData.append('password', createForm.password);
+      formData.append('role', createForm.role);
+
+      if (createForm.email.trim()) {
+        formData.append('email', createForm.email.trim());
+      }
+      if (createForm.departmentId) {
+        formData.append('departmentId', createForm.departmentId);
       }
 
-      const res = await createStaffRequest(payload);
+      if (createForm.role === 'doctor') {
+        formData.append('specialization', createForm.specialization.trim());
+        formData.append('qualification', createForm.qualification.trim());
+        formData.append('experienceYears', String(createForm.experienceYears));
+        if (createForm.bio.trim()) {
+          formData.append('bio', createForm.bio.trim());
+        }
+        if (createForm.availability.trim()) {
+          formData.append('availability', createForm.availability.trim());
+        }
+        if (createPhotoFile) {
+          formData.append('profileImage', createPhotoFile);
+        }
+      }
+
+      const res = await createStaffRequest(formData);
       onFeedback({
         type: 'success',
         message: `${res.staff.name} (${res.staff.role}) created successfully.`,
       });
       setCreateForm(INITIAL_CREATE_FORM);
+      setCreatePhotoFile(null);
+      setCreatePhotoPreview('');
       setShowCreateForm(false);
       await loadUsers();
       await onDataChanged();
@@ -152,31 +291,58 @@ function StaffManagementSection({ departments, onDataChanged, onFeedback }) {
       email: staff.email || '',
       departmentId: staff.department?._id || '',
       specialization: staff.specialization || '',
+      qualification: staff.qualification || '',
+      experienceYears:
+        staff.experienceYears !== undefined ? String(staff.experienceYears) : '0',
+      bio: staff.bio || '',
+      availability: staff.availability || '',
     });
+    setEditPhotoFile(null);
+    setEditPhotoPreview(resolveMediaUrl(staff.profileImage));
   }
 
   async function handleEditSubmit(event) {
     event.preventDefault();
     if (!editingStaff) return;
 
+    if (editingStaff.role === 'doctor') {
+      const exp = Number(editForm.experienceYears);
+      if (editForm.experienceYears === '' || Number.isNaN(exp) || exp < 0) {
+        onFeedback({
+          type: 'danger',
+          message: 'Years of experience must be a valid non-negative number.',
+        });
+        return;
+      }
+    }
+
     setSubmittingEdit(true);
     try {
-      const payload = {
-        name: editForm.name.trim(),
-        phone: editForm.phone.trim(),
-        email: editForm.email.trim(),
-        departmentId: editForm.departmentId || null,
-      };
+      const formData = new FormData();
+      formData.append('name', editForm.name.trim());
+      formData.append('phone', editForm.phone.trim());
+      formData.append('email', editForm.email.trim());
+      formData.append('departmentId', editForm.departmentId || '');
+
       if (editingStaff.role === 'doctor') {
-        payload.specialization = editForm.specialization.trim();
+        formData.append('specialization', editForm.specialization.trim());
+        formData.append('qualification', editForm.qualification.trim());
+        formData.append('experienceYears', String(editForm.experienceYears));
+        formData.append('bio', editForm.bio.trim());
+        formData.append('availability', editForm.availability.trim());
+        if (editPhotoFile) {
+          formData.append('profileImage', editPhotoFile);
+        }
       }
 
-      const res = await updateStaffRequest(editingStaff._id, payload);
+      const res = await updateStaffRequest(editingStaff._id, formData);
       onFeedback({
         type: 'success',
         message: `Updated ${res.staff.name} successfully.`,
       });
       setEditingStaff(null);
+      setEditPhotoFile(null);
+      setEditPhotoPreview('');
       await loadUsers();
       await onDataChanged();
     } catch (err) {
@@ -235,6 +401,8 @@ function StaffManagementSection({ departments, onDataChanged, onFeedback }) {
     }
   }
 
+  const isDoctorCreate = createForm.role === 'doctor';
+
   return (
     <div className="d-flex flex-column gap-4">
       {/* Header & Add Staff Toggle */}
@@ -243,8 +411,8 @@ function StaffManagementSection({ departments, onDataChanged, onFeedback }) {
           <div>
             <h5 className="fw-bold mb-1">Staff &amp; User Directory</h5>
             <p className="text-muted small mb-0">
-              Create doctors and receptionists, assign departments, and manage
-              account status.
+              Create doctors and receptionists, manage doctor profiles, and
+              assign departments.
             </p>
           </div>
           <button
@@ -266,7 +434,11 @@ function StaffManagementSection({ departments, onDataChanged, onFeedback }) {
             className="mt-4 pt-4 border-top"
             noValidate
           >
-            <h6 className="fw-bold mb-3">Create Doctor or Receptionist</h6>
+            <h6 className="fw-bold mb-3">
+              {isDoctorCreate
+                ? 'Create Doctor Profile'
+                : 'Create Receptionist Account'}
+            </h6>
             <div className="row g-3">
               <div className="col-md-4">
                 <label className="form-label small fw-medium">
@@ -342,7 +514,8 @@ function StaffManagementSection({ departments, onDataChanged, onFeedback }) {
               </div>
               <div className="col-md-4">
                 <label className="form-label small fw-medium">
-                  Assign Department
+                  Department{' '}
+                  {isDoctorCreate && <span className="text-danger">*</span>}
                 </label>
                 <select
                   className="form-select form-select-sm"
@@ -355,9 +528,9 @@ function StaffManagementSection({ departments, onDataChanged, onFeedback }) {
                   }
                 >
                   <option value="">
-                    {createForm.role === 'receptionist'
-                      ? 'All Departments (Unassigned)'
-                      : 'Select Department'}
+                    {isDoctorCreate
+                      ? 'Select Department'
+                      : 'All Departments (Unassigned)'}
                   </option>
                   {departments.map((d) => (
                     <option key={d._id} value={d._id}>
@@ -366,24 +539,130 @@ function StaffManagementSection({ departments, onDataChanged, onFeedback }) {
                   ))}
                 </select>
               </div>
-              {createForm.role === 'doctor' && (
-                <div className="col-md-4">
-                  <label className="form-label small fw-medium">
-                    Specialization
-                  </label>
-                  <input
-                    type="text"
-                    className="form-control form-control-sm"
-                    placeholder="e.g., Senior Physician"
-                    value={createForm.specialization}
-                    onChange={(e) =>
-                      setCreateForm((p) => ({
-                        ...p,
-                        specialization: e.target.value,
-                      }))
-                    }
-                  />
-                </div>
+
+              {isDoctorCreate && (
+                <>
+                  <div className="col-md-4">
+                    <label className="form-label small fw-medium">
+                      Specialization <span className="text-danger">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      className="form-control form-control-sm"
+                      placeholder="e.g., General Physician"
+                      value={createForm.specialization}
+                      onChange={(e) =>
+                        setCreateForm((p) => ({
+                          ...p,
+                          specialization: e.target.value,
+                        }))
+                      }
+                      required
+                    />
+                  </div>
+                  <div className="col-md-4">
+                    <label className="form-label small fw-medium">
+                      Qualification <span className="text-danger">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      className="form-control form-control-sm"
+                      placeholder="e.g., MBBS, MD"
+                      value={createForm.qualification}
+                      onChange={(e) =>
+                        setCreateForm((p) => ({
+                          ...p,
+                          qualification: e.target.value,
+                        }))
+                      }
+                      required
+                    />
+                  </div>
+                  <div className="col-md-4">
+                    <label className="form-label small fw-medium">
+                      Years of Experience <span className="text-danger">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={80}
+                      className="form-control form-control-sm"
+                      placeholder="e.g., 8"
+                      value={createForm.experienceYears}
+                      onChange={(e) =>
+                        setCreateForm((p) => ({
+                          ...p,
+                          experienceYears: e.target.value,
+                        }))
+                      }
+                      required
+                    />
+                  </div>
+                  <div className="col-md-6">
+                    <label className="form-label small fw-medium">
+                      Profile Photograph <span className="text-danger">*</span>
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="form-control form-control-sm"
+                      onChange={handleCreatePhotoChange}
+                      required
+                    />
+                    <small className="text-muted">
+                      JPG, PNG or WEBP (max 3 MB)
+                    </small>
+                  </div>
+                  <div className="col-md-6">
+                    <label className="form-label small fw-medium">
+                      Consultation Days / Availability{' '}
+                      <span className="text-muted">(Optional)</span>
+                    </label>
+                    <input
+                      type="text"
+                      className="form-control form-control-sm"
+                      placeholder="e.g., Mon–Sat, 9:00 AM – 2:00 PM"
+                      value={createForm.availability}
+                      onChange={(e) =>
+                        setCreateForm((p) => ({
+                          ...p,
+                          availability: e.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                  {createPhotoPreview && (
+                    <div className="col-md-12">
+                      <div className="d-inline-flex align-items-center gap-3 p-2 rounded-3 bg-light border">
+                        <img
+                          src={createPhotoPreview}
+                          alt="Doctor preview"
+                          className="rounded-circle object-fit-cover"
+                          style={{ width: '56px', height: '56px' }}
+                        />
+                        <span className="small text-muted">
+                          Photograph Preview
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                  <div className="col-12">
+                    <label className="form-label small fw-medium">
+                      Short Professional Bio{' '}
+                      <span className="text-muted">(Optional)</span>
+                    </label>
+                    <textarea
+                      rows={2}
+                      maxLength={300}
+                      className="form-control form-control-sm"
+                      placeholder="Brief clinical background (max 300 characters)"
+                      value={createForm.bio}
+                      onChange={(e) =>
+                        setCreateForm((p) => ({ ...p, bio: e.target.value }))
+                      }
+                    />
+                  </div>
+                </>
               )}
             </div>
             <div className="mt-3 d-flex justify-content-end gap-2">
@@ -469,22 +748,112 @@ function StaffManagementSection({ departments, onDataChanged, onFeedback }) {
                 </select>
               </div>
               {editingStaff.role === 'doctor' && (
-                <div className="col-md-4">
-                  <label className="form-label small fw-medium">
-                    Specialization
-                  </label>
-                  <input
-                    type="text"
-                    className="form-control form-control-sm"
-                    value={editForm.specialization}
-                    onChange={(e) =>
-                      setEditForm((p) => ({
-                        ...p,
-                        specialization: e.target.value,
-                      }))
-                    }
-                  />
-                </div>
+                <>
+                  <div className="col-md-4">
+                    <label className="form-label small fw-medium">
+                      Specialization
+                    </label>
+                    <input
+                      type="text"
+                      className="form-control form-control-sm"
+                      value={editForm.specialization}
+                      onChange={(e) =>
+                        setEditForm((p) => ({
+                          ...p,
+                          specialization: e.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                  <div className="col-md-4">
+                    <label className="form-label small fw-medium">
+                      Qualification
+                    </label>
+                    <input
+                      type="text"
+                      className="form-control form-control-sm"
+                      value={editForm.qualification}
+                      onChange={(e) =>
+                        setEditForm((p) => ({
+                          ...p,
+                          qualification: e.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                  <div className="col-md-4">
+                    <label className="form-label small fw-medium">
+                      Years of Experience
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={80}
+                      className="form-control form-control-sm"
+                      value={editForm.experienceYears}
+                      onChange={(e) =>
+                        setEditForm((p) => ({
+                          ...p,
+                          experienceYears: e.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                  <div className="col-md-4">
+                    <label className="form-label small fw-medium">
+                      Availability
+                    </label>
+                    <input
+                      type="text"
+                      className="form-control form-control-sm"
+                      value={editForm.availability}
+                      onChange={(e) =>
+                        setEditForm((p) => ({
+                          ...p,
+                          availability: e.target.value,
+                        }))
+                      }
+                    />
+                  </div>
+                  <div className="col-md-4">
+                    <label className="form-label small fw-medium">
+                      Update Photograph
+                    </label>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      className="form-control form-control-sm"
+                      onChange={handleEditPhotoChange}
+                    />
+                  </div>
+                  {editPhotoPreview && (
+                    <div className="col-12">
+                      <div className="d-inline-flex align-items-center gap-3 p-2 rounded-3 bg-white border">
+                        <img
+                          src={editPhotoPreview}
+                          alt={editForm.name}
+                          className="rounded-circle object-fit-cover"
+                          style={{ width: '52px', height: '52px' }}
+                        />
+                        <span className="small text-muted">
+                          Current / New Photograph
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                  <div className="col-12">
+                    <label className="form-label small fw-medium">Bio</label>
+                    <textarea
+                      rows={2}
+                      maxLength={300}
+                      className="form-control form-control-sm"
+                      value={editForm.bio}
+                      onChange={(e) =>
+                        setEditForm((p) => ({ ...p, bio: e.target.value }))
+                      }
+                    />
+                  </div>
+                </>
               )}
             </div>
             <div className="mt-3 d-flex justify-content-end gap-2">
@@ -591,7 +960,7 @@ function StaffManagementSection({ departments, onDataChanged, onFeedback }) {
         {loading ? (
           <div className="text-center py-4">
             <div
-              className="spinner-border spinner-border-sm text-success me-2"
+              className="spinner-border spinner-border-sm text-primary me-2"
               role="status"
             />
             <span className="small text-muted">Loading users...</span>
@@ -601,141 +970,314 @@ function StaffManagementSection({ departments, onDataChanged, onFeedback }) {
             No matching users found.
           </div>
         ) : (
-          <div className="table-responsive">
-            <table className="table ql-table align-middle mb-0">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Contact</th>
-                  <th>Role</th>
-                  <th>Department</th>
-                  <th>Status</th>
-                  <th className="text-end">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map((item) => {
-                  const isStaff =
-                    item.role === 'doctor' || item.role === 'receptionist';
-                  const isBusy = busyUserId === item._id;
-                  const isConfirming = confirmStatusId === item._id;
+          <>
+            {/* Mobile & Tablet Card List */}
+            <div className="d-lg-none d-flex flex-column gap-3">
+              {users.map((item) => {
+                const isStaff =
+                  item.role === 'doctor' || item.role === 'receptionist';
+                const isBusy = busyUserId === item._id;
+                const isConfirming = confirmStatusId === item._id;
+                const photoUrl = resolveMediaUrl(item.profileImage);
 
-                  return (
-                    <tr key={item._id}>
-                      <td>
-                        <div className="fw-semibold text-dark">{item.name}</div>
-                        {item.specialization && (
-                          <div className="small text-muted">
-                            {item.specialization}
-                          </div>
-                        )}
-                      </td>
-                      <td className="small">
-                        <div>{item.phone}</div>
-                        <div className="text-muted">{item.email || '—'}</div>
-                      </td>
-                      <td>
-                        <span className="badge bg-light text-dark border text-capitalize">
-                          {item.role}
-                        </span>
-                      </td>
-                      <td>
-                        {isStaff ? (
-                          <select
-                            className="form-select form-select-sm"
-                            style={{ minWidth: '155px' }}
-                            aria-label={`Department for ${item.name}`}
-                            value={item.department?._id || ''}
-                            disabled={isBusy}
-                            onChange={(e) =>
-                              handleQuickReassign(item._id, e.target.value)
+                return (
+                  <div
+                    key={item._id}
+                    className="p-3 rounded-4 bg-white border shadow-sm"
+                  >
+                    <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+                      <div className="d-flex align-items-center gap-2 min-w-0">
+                        {item.role === 'doctor' && (
+                          <img
+                            src={
+                              photoUrl ||
+                              'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" rx="20" fill="%23e2e8f0"/></svg>'
                             }
-                          >
-                            {item.role === 'receptionist' && (
-                              <option value="">All Departments</option>
-                            )}
-                            {item.role === 'doctor' && !item.department && (
-                              <option value="">Unassigned</option>
-                            )}
-                            {departments.map((d) => (
-                              <option key={d._id} value={d._id}>
-                                {d.name} ({d.code})
-                              </option>
-                            ))}
-                          </select>
-                        ) : (
-                          <span className="small text-muted">—</span>
+                            alt={item.name}
+                            className="rounded-circle object-fit-cover flex-shrink-0 border"
+                            style={{ width: '40px', height: '40px' }}
+                          />
                         )}
-                      </td>
-                      <td>
-                        <span
-                          className={`badge rounded-pill ${
-                            item.isActive
-                              ? 'bg-success-subtle text-success border border-success-subtle'
-                              : 'bg-danger-subtle text-danger border border-danger-subtle'
-                          }`}
-                        >
-                          {item.isActive ? 'Active' : 'Inactive'}
+                        <div className="min-w-0">
+                          <div className="fw-semibold text-dark text-truncate">
+                            {item.name}
+                          </div>
+                          <div className="small text-muted text-truncate">
+                            {item.phone}
+                            {item.email ? ` • ${item.email}` : ''}
+                          </div>
+                        </div>
+                      </div>
+                      <span
+                        className={`badge rounded-pill flex-shrink-0 ${
+                          item.isActive
+                            ? 'bg-success-subtle text-success border border-success-subtle'
+                            : 'bg-danger-subtle text-danger border border-danger-subtle'
+                        }`}
+                      >
+                        {item.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                    </div>
+
+                    <div className="d-flex flex-wrap align-items-center gap-2 mb-2 small">
+                      <span className="badge bg-light text-dark border text-capitalize">
+                        {item.role}
+                      </span>
+                      {item.role === 'doctor' && item.specialization && (
+                        <span className="text-muted">
+                          {[
+                            item.specialization,
+                            item.qualification,
+                            item.experienceYears !== undefined
+                              ? `${item.experienceYears} yrs`
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' • ')}
                         </span>
-                      </td>
-                      <td className="text-end">
-                        {isStaff ? (
-                          isConfirming ? (
-                            <div className="d-inline-flex align-items-center gap-1">
-                              <button
-                                type="button"
-                                className={`btn btn-sm ${
-                                  item.isActive
-                                    ? 'btn-danger'
-                                    : 'btn-success'
-                                }`}
-                                disabled={isBusy}
-                                onClick={() => handleToggleStatus(item)}
-                              >
-                                {item.isActive
-                                  ? 'Confirm Deactivate'
-                                  : 'Confirm Activate'}
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-light border btn-sm"
-                                onClick={() => setConfirmStatusId(null)}
-                              >
-                                Cancel
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="d-inline-flex gap-1">
-                              <button
-                                type="button"
-                                className="btn btn-ql-outline btn-sm"
-                                onClick={() => startEditing(item)}
-                              >
-                                Edit
-                              </button>
-                              <button
-                                type="button"
-                                className={`btn btn-sm ${
-                                  item.isActive
-                                    ? 'btn-outline-danger'
-                                    : 'btn-outline-success'
-                                }`}
-                                onClick={() => setConfirmStatusId(item._id)}
-                              >
-                                {item.isActive ? 'Deactivate' : 'Activate'}
-                              </button>
-                            </div>
-                          )
+                      )}
+                    </div>
+
+                    {isStaff && (
+                      <div className="mb-2">
+                        <select
+                          className="form-select form-select-sm"
+                          aria-label={`Department for ${item.name}`}
+                          value={item.department?._id || ''}
+                          disabled={isBusy}
+                          onChange={(e) =>
+                            handleQuickReassign(item._id, e.target.value)
+                          }
+                        >
+                          {item.role === 'receptionist' && (
+                            <option value="">All Departments</option>
+                          )}
+                          {item.role === 'doctor' && !item.department && (
+                            <option value="">Unassigned</option>
+                          )}
+                          {departments.map((d) => (
+                            <option key={d._id} value={d._id}>
+                              {d.name} ({d.code})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+
+                    {isStaff && (
+                      <div className="pt-2 border-top d-flex gap-2">
+                        {isConfirming ? (
+                          <>
+                            <button
+                              type="button"
+                              className={`btn btn-sm flex-grow-1 ${
+                                item.isActive ? 'btn-danger' : 'btn-success'
+                              }`}
+                              disabled={isBusy}
+                              onClick={() => handleToggleStatus(item)}
+                            >
+                              {item.isActive
+                                ? 'Confirm Deactivate'
+                                : 'Confirm Activate'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-light border btn-sm flex-grow-1"
+                              onClick={() => setConfirmStatusId(null)}
+                            >
+                              Cancel
+                            </button>
+                          </>
                         ) : (
-                          <span className="small text-muted">Patient</span>
+                          <>
+                            <button
+                              type="button"
+                              className="btn btn-ql-outline btn-sm flex-grow-1"
+                              onClick={() => startEditing(item)}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className={`btn btn-sm flex-grow-1 ${
+                                item.isActive
+                                  ? 'btn-outline-danger'
+                                  : 'btn-outline-success'
+                              }`}
+                              onClick={() => setConfirmStatusId(item._id)}
+                            >
+                              {item.isActive ? 'Deactivate' : 'Activate'}
+                            </button>
+                          </>
                         )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="table-responsive d-none d-lg-block">
+              <table className="table ql-table align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Name &amp; Profile</th>
+                    <th>Contact</th>
+                    <th>Role</th>
+                    <th>Department</th>
+                    <th>Status</th>
+                    <th className="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {users.map((item) => {
+                    const isStaff =
+                      item.role === 'doctor' || item.role === 'receptionist';
+                    const isBusy = busyUserId === item._id;
+                    const isConfirming = confirmStatusId === item._id;
+                    const photoUrl = resolveMediaUrl(item.profileImage);
+
+                    return (
+                      <tr key={item._id}>
+                        <td>
+                          <div className="d-flex align-items-center gap-2">
+                            {item.role === 'doctor' && (
+                              <img
+                                src={
+                                  photoUrl ||
+                                  'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36"><rect width="36" height="36" rx="18" fill="%23e2e8f0"/></svg>'
+                                }
+                                alt={item.name}
+                                className="rounded-circle object-fit-cover flex-shrink-0 border"
+                                style={{ width: '36px', height: '36px' }}
+                              />
+                            )}
+                            <div>
+                              <div className="fw-semibold text-dark">
+                                {item.name}
+                              </div>
+                              {item.role === 'doctor' && (
+                                <div className="small text-muted">
+                                  {[
+                                    item.specialization,
+                                    item.qualification,
+                                    item.experienceYears !== undefined
+                                      ? `${item.experienceYears} yrs`
+                                      : null,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(' • ')}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="small">
+                          <div>{item.phone}</div>
+                          <div className="text-muted">{item.email || '—'}</div>
+                        </td>
+                        <td>
+                          <span className="badge bg-light text-dark border text-capitalize">
+                            {item.role}
+                          </span>
+                        </td>
+                        <td>
+                          {isStaff ? (
+                            <select
+                              className="form-select form-select-sm"
+                              style={{ minWidth: '155px' }}
+                              aria-label={`Department for ${item.name}`}
+                              value={item.department?._id || ''}
+                              disabled={isBusy}
+                              onChange={(e) =>
+                                handleQuickReassign(item._id, e.target.value)
+                              }
+                            >
+                              {item.role === 'receptionist' && (
+                                <option value="">All Departments</option>
+                              )}
+                              {item.role === 'doctor' && !item.department && (
+                                <option value="">Unassigned</option>
+                              )}
+                              {departments.map((d) => (
+                                <option key={d._id} value={d._id}>
+                                  {d.name} ({d.code})
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <span className="small text-muted">—</span>
+                          )}
+                        </td>
+                        <td>
+                          <span
+                            className={`badge rounded-pill ${
+                              item.isActive
+                                ? 'bg-success-subtle text-success border border-success-subtle'
+                                : 'bg-danger-subtle text-danger border border-danger-subtle'
+                            }`}
+                          >
+                            {item.isActive ? 'Active' : 'Inactive'}
+                          </span>
+                        </td>
+                        <td className="text-end">
+                          {isStaff ? (
+                            isConfirming ? (
+                              <div className="d-inline-flex align-items-center gap-1">
+                                <button
+                                  type="button"
+                                  className={`btn btn-sm ${
+                                    item.isActive ? 'btn-danger' : 'btn-success'
+                                  }`}
+                                  disabled={isBusy}
+                                  onClick={() => handleToggleStatus(item)}
+                                >
+                                  {item.isActive
+                                    ? 'Confirm Deactivate'
+                                    : 'Confirm Activate'}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-light border btn-sm"
+                                  onClick={() => setConfirmStatusId(null)}
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            ) : (
+                              <div className="d-inline-flex gap-1">
+                                <button
+                                  type="button"
+                                  className="btn btn-ql-outline btn-sm"
+                                  onClick={() => startEditing(item)}
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  className={`btn btn-sm ${
+                                    item.isActive
+                                      ? 'btn-outline-danger'
+                                      : 'btn-outline-success'
+                                  }`}
+                                  onClick={() => setConfirmStatusId(item._id)}
+                                >
+                                  {item.isActive ? 'Deactivate' : 'Activate'}
+                                </button>
+                              </div>
+                            )
+                          ) : (
+                            <span className="small text-muted">Patient</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>

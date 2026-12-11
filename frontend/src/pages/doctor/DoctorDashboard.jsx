@@ -358,7 +358,7 @@ function DoctorDashboard() {
         <div className="d-flex flex-column gap-4">
           {/* 4 Compact Stat Widgets */}
           <div className="row g-3">
-            <div className="col-6 col-xl-3">
+            <div className="col-12 col-sm-6 col-xl-3">
               <StatWidget
                 label="Waiting"
                 value={stats.waitingCount}
@@ -366,7 +366,7 @@ function DoctorDashboard() {
                 accent="amber"
               />
             </div>
-            <div className="col-6 col-xl-3">
+            <div className="col-12 col-sm-6 col-xl-3">
               <StatWidget
                 label="In Consultation"
                 value={stats.inConsultationCount}
@@ -374,7 +374,7 @@ function DoctorDashboard() {
                 accent="blue"
               />
             </div>
-            <div className="col-6 col-xl-3">
+            <div className="col-12 col-sm-6 col-xl-3">
               <StatWidget
                 label="Completed"
                 value={stats.completedCount}
@@ -382,7 +382,7 @@ function DoctorDashboard() {
                 accent="teal"
               />
             </div>
-            <div className="col-6 col-xl-3">
+            <div className="col-12 col-sm-6 col-xl-3">
               <StatWidget
                 label="Skipped"
                 value={stats.skippedCount}
@@ -483,71 +483,126 @@ function DoctorDashboard() {
                 No {listFilter} tokens in {department.name} today.
               </div>
             ) : (
-              <div className="table-responsive">
-                <table className="table ql-table align-middle mb-0">
-                  <thead>
-                    <tr>
-                      <th>Token</th>
-                      <th>Patient</th>
-                      <th>Source</th>
-                      <th>Status</th>
-                      <th>Queue / Time</th>
-                      <th className="text-end">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleListTokens.map((token) => (
-                      <tr key={token._id}>
-                        <td className="fw-bold text-dark tabular-nums">
+              <>
+                {/* Mobile Card List */}
+                <div className="d-md-none d-flex flex-column gap-3">
+                  {visibleListTokens.map((token) => (
+                    <div
+                      key={token._id}
+                      className="p-3 rounded-4 bg-white border shadow-sm"
+                    >
+                      <div className="d-flex justify-content-between align-items-center mb-2">
+                        <span className="fw-bold text-dark tabular-nums fs-6">
                           {token.displayCode}
-                        </td>
-                        <td>
-                          <div className="fw-semibold text-dark">
-                            {token.patient?.name || 'Patient'}
-                          </div>
-                          <div className="small text-muted">
-                            {token.patient?.phone || '—'}
-                          </div>
-                        </td>
-                        <td>
-                          <span className="badge bg-light text-dark border">
-                            {token.source === 'walk_in' ? 'Walk-in' : 'Online'}
-                          </span>
-                        </td>
-                        <td>
-                          <StatusBadge status={token.status} />
-                        </td>
-                        <td className="small text-muted">
-                          {token.status === 'waiting'
-                            ? `Pos #${token.queuePosition} • ~${token.estimatedWaitMinutes}m`
-                            : token.completedAt
-                            ? new Date(token.completedAt).toLocaleTimeString(
-                                [],
-                                { hour: '2-digit', minute: '2-digit' }
-                              )
-                            : '—'}
-                        </td>
-                        <td className="text-end">
-                          {token.status === 'waiting' ? (
-                            <button
-                              type="button"
-                              className="btn btn-ql-outline btn-sm"
-                              disabled={Boolean(actionLoading)}
-                              onClick={() => handleSkip(token._id)}
-                            >
-                              {actionLoading === `skip-${token._id}`
-                                ? 'Skipping...'
-                                : 'Skip'}
-                            </button>
-                          ) : (
-                            <span className="small text-muted">—</span>
-                          )}
-                        </td>
+                        </span>
+                        <StatusBadge status={token.status} />
+                      </div>
+                      <div className="fw-semibold text-dark">
+                        {token.patient?.name || 'Patient'}
+                      </div>
+                      <div className="small text-muted mb-2">
+                        {token.patient?.phone || '—'} &bull;{' '}
+                        {token.source === 'walk_in' ? 'Walk-in' : 'Online'}
+                      </div>
+                      <div className="small text-muted mb-2">
+                        {token.status === 'waiting'
+                          ? `Position #${token.queuePosition} • Est. ~${token.estimatedWaitMinutes}m`
+                          : token.completedAt
+                          ? `Completed ${new Date(
+                              token.completedAt
+                            ).toLocaleTimeString([], {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}`
+                          : null}
+                      </div>
+                      {token.status === 'waiting' && (
+                        <div className="pt-2 border-top">
+                          <button
+                            type="button"
+                            className="btn btn-ql-outline btn-sm w-100"
+                            disabled={Boolean(actionLoading)}
+                            onClick={() => handleSkip(token._id)}
+                          >
+                            {actionLoading === `skip-${token._id}`
+                              ? 'Skipping...'
+                              : 'Skip Patient'}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="table-responsive d-none d-md-block">
+                  <table className="table ql-table align-middle mb-0">
+                    <thead>
+                      <tr>
+                        <th>Token</th>
+                        <th>Patient</th>
+                        <th>Source</th>
+                        <th>Status</th>
+                        <th>Queue / Time</th>
+                        <th className="text-end">Action</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      {visibleListTokens.map((token) => (
+                        <tr key={token._id}>
+                          <td className="fw-bold text-dark tabular-nums">
+                            {token.displayCode}
+                          </td>
+                          <td>
+                            <div className="fw-semibold text-dark">
+                              {token.patient?.name || 'Patient'}
+                            </div>
+                            <div className="small text-muted">
+                              {token.patient?.phone || '—'}
+                            </div>
+                          </td>
+                          <td>
+                            <span className="badge bg-light text-dark border">
+                              {token.source === 'walk_in'
+                                ? 'Walk-in'
+                                : 'Online'}
+                            </span>
+                          </td>
+                          <td>
+                            <StatusBadge status={token.status} />
+                          </td>
+                          <td className="small text-muted">
+                            {token.status === 'waiting'
+                              ? `Pos #${token.queuePosition} • ~${token.estimatedWaitMinutes}m`
+                              : token.completedAt
+                              ? new Date(token.completedAt).toLocaleTimeString(
+                                  [],
+                                  { hour: '2-digit', minute: '2-digit' }
+                                )
+                              : '—'}
+                          </td>
+                          <td className="text-end">
+                            {token.status === 'waiting' ? (
+                              <button
+                                type="button"
+                                className="btn btn-ql-outline btn-sm"
+                                disabled={Boolean(actionLoading)}
+                                onClick={() => handleSkip(token._id)}
+                              >
+                                {actionLoading === `skip-${token._id}`
+                                  ? 'Skipping...'
+                                  : 'Skip'}
+                              </button>
+                            ) : (
+                              <span className="small text-muted">—</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
         </div>

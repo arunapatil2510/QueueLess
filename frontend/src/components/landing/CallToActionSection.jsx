@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 function CallToActionSection() {
   return (
     <section className="ql-section pt-2">
-      <div className="container-fluid container-xxl px-3 px-lg-4">
+      <div className="container-fluid px-3 px-lg-4 px-xxl-5">
         <div className="ql-cta-banner p-4 p-md-5">
           <div className="row align-items-center g-4">
             <div className="col-lg-7">

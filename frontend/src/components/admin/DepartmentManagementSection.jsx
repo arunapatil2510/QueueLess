@@ -346,127 +346,240 @@ function DepartmentManagementSection({
             No departments available.
           </div>
         ) : (
-          <div className="table-responsive">
-            <table className="table ql-table align-middle mb-0">
-              <thead>
-                <tr>
-                  <th>Department</th>
-                  <th>Avg Consult</th>
-                  <th>Status</th>
-                  <th>Queue</th>
-                  <th className="text-end">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {departments.map((dept) => {
-                  const isBusy = busyDeptId === dept._id;
-                  const isConfirming = confirmAction?.id === dept._id;
+          <>
+            {/* Mobile & Tablet Card List */}
+            <div className="d-lg-none d-flex flex-column gap-3">
+              {departments.map((dept) => {
+                const isBusy = busyDeptId === dept._id;
+                const isConfirming = confirmAction?.id === dept._id;
 
-                  return (
-                    <tr key={dept._id}>
-                      <td>
-                        <div className="d-flex align-items-center gap-2">
-                          <span className="ql-dept-code">{dept.code}</span>
-                          <span className="fw-semibold text-dark">
-                            {dept.name}
+                return (
+                  <div
+                    key={dept._id}
+                    className="p-3 rounded-4 bg-white border shadow-sm"
+                  >
+                    <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+                      <div>
+                        <span className="ql-dept-code me-2">{dept.code}</span>
+                        <span className="fw-bold text-dark">{dept.name}</span>
+                      </div>
+                      <span className="small text-muted text-nowrap">
+                        {dept.avgConsultationMinutes}m
+                      </span>
+                    </div>
+
+                    {dept.description && (
+                      <p className="small text-muted mb-2">{dept.description}</p>
+                    )}
+
+                    <div className="d-flex flex-wrap gap-2 mb-3">
+                      <span
+                        className={`badge rounded-pill ${
+                          dept.isActive
+                            ? 'bg-success-subtle text-success border border-success-subtle'
+                            : 'bg-danger-subtle text-danger border border-danger-subtle'
+                        }`}
+                      >
+                        {dept.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                      <span
+                        className={`badge rounded-pill ${
+                          dept.isQueuePaused
+                            ? 'bg-secondary-subtle text-secondary border'
+                            : 'bg-primary-subtle text-primary border border-primary-subtle'
+                        }`}
+                      >
+                        {dept.isQueuePaused ? 'Paused' : 'Running'}
+                      </span>
+                    </div>
+
+                    <div className="pt-2 border-top d-flex flex-wrap gap-2">
+                      {isConfirming ? (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-danger btn-sm flex-grow-1"
+                            disabled={isBusy}
+                            onClick={() => handleConfirmAction(dept)}
+                          >
+                            {isBusy ? '...' : 'Confirm'}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-light border btn-sm flex-grow-1"
+                            onClick={() => setConfirmAction(null)}
+                          >
+                            Cancel
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="btn btn-ql-outline btn-sm flex-grow-1"
+                            onClick={() => startEditing(dept)}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-outline-secondary btn-sm flex-grow-1"
+                            onClick={() =>
+                              setConfirmAction({
+                                id: dept._id,
+                                type: 'queue',
+                              })
+                            }
+                          >
+                            {dept.isQueuePaused ? 'Resume' : 'Pause'}
+                          </button>
+                          <button
+                            type="button"
+                            className={`btn btn-sm flex-grow-1 ${
+                              dept.isActive
+                                ? 'btn-outline-danger'
+                                : 'btn-outline-success'
+                            }`}
+                            onClick={() =>
+                              setConfirmAction({
+                                id: dept._id,
+                                type: 'status',
+                              })
+                            }
+                          >
+                            {dept.isActive ? 'Deactivate' : 'Activate'}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="table-responsive d-none d-lg-block">
+              <table className="table ql-table align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Department</th>
+                    <th>Avg Consult</th>
+                    <th>Status</th>
+                    <th>Queue</th>
+                    <th className="text-end">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {departments.map((dept) => {
+                    const isBusy = busyDeptId === dept._id;
+                    const isConfirming = confirmAction?.id === dept._id;
+
+                    return (
+                      <tr key={dept._id}>
+                        <td>
+                          <div className="d-flex align-items-center gap-2">
+                            <span className="ql-dept-code">{dept.code}</span>
+                            <span className="fw-semibold text-dark">
+                              {dept.name}
+                            </span>
+                          </div>
+                          {dept.description && (
+                            <div className="small text-muted mt-1">
+                              {dept.description}
+                            </div>
+                          )}
+                        </td>
+                        <td className="small text-muted">
+                          {dept.avgConsultationMinutes} mins
+                        </td>
+                        <td>
+                          <span
+                            className={`badge rounded-pill ${
+                              dept.isActive
+                                ? 'bg-success-subtle text-success border border-success-subtle'
+                                : 'bg-danger-subtle text-danger border border-danger-subtle'
+                            }`}
+                          >
+                            {dept.isActive ? 'Active' : 'Inactive'}
                           </span>
-                        </div>
-                        {dept.description && (
-                          <div className="small text-muted mt-1">
-                            {dept.description}
-                          </div>
-                        )}
-                      </td>
-                      <td className="small text-muted">
-                        {dept.avgConsultationMinutes} mins
-                      </td>
-                      <td>
-                        <span
-                          className={`badge rounded-pill ${
-                            dept.isActive
-                              ? 'bg-success-subtle text-success border border-success-subtle'
-                              : 'bg-danger-subtle text-danger border border-danger-subtle'
-                          }`}
-                        >
-                          {dept.isActive ? 'Active' : 'Inactive'}
-                        </span>
-                      </td>
-                      <td>
-                        <span
-                          className={`badge rounded-pill ${
-                            dept.isQueuePaused
-                              ? 'bg-secondary-subtle text-secondary border'
-                              : 'bg-primary-subtle text-primary border border-primary-subtle'
-                          }`}
-                        >
-                          {dept.isQueuePaused ? 'Paused' : 'Running'}
-                        </span>
-                      </td>
-                      <td className="text-end">
-                        {isConfirming ? (
-                          <div className="d-inline-flex align-items-center gap-1">
-                            <button
-                              type="button"
-                              className="btn btn-danger btn-sm"
-                              disabled={isBusy}
-                              onClick={() => handleConfirmAction(dept)}
-                            >
-                              {isBusy ? '...' : 'Confirm'}
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-light border btn-sm"
-                              onClick={() => setConfirmAction(null)}
-                            >
-                              Cancel
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="d-inline-flex flex-wrap justify-content-end gap-1">
-                            <button
-                              type="button"
-                              className="btn btn-ql-outline btn-sm"
-                              onClick={() => startEditing(dept)}
-                            >
-                              Edit
-                            </button>
-                            <button
-                              type="button"
-                              className="btn btn-outline-secondary btn-sm"
-                              onClick={() =>
-                                setConfirmAction({
-                                  id: dept._id,
-                                  type: 'queue',
-                                })
-                              }
-                            >
-                              {dept.isQueuePaused ? 'Resume' : 'Pause'}
-                            </button>
-                            <button
-                              type="button"
-                              className={`btn btn-sm ${
-                                dept.isActive
-                                  ? 'btn-outline-danger'
-                                  : 'btn-outline-success'
-                              }`}
-                              onClick={() =>
-                                setConfirmAction({
-                                  id: dept._id,
-                                  type: 'status',
-                                })
-                              }
-                            >
-                              {dept.isActive ? 'Deactivate' : 'Activate'}
-                            </button>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        </td>
+                        <td>
+                          <span
+                            className={`badge rounded-pill ${
+                              dept.isQueuePaused
+                                ? 'bg-secondary-subtle text-secondary border'
+                                : 'bg-primary-subtle text-primary border border-primary-subtle'
+                            }`}
+                          >
+                            {dept.isQueuePaused ? 'Paused' : 'Running'}
+                          </span>
+                        </td>
+                        <td className="text-end">
+                          {isConfirming ? (
+                            <div className="d-inline-flex align-items-center gap-1">
+                              <button
+                                type="button"
+                                className="btn btn-danger btn-sm"
+                                disabled={isBusy}
+                                onClick={() => handleConfirmAction(dept)}
+                              >
+                                {isBusy ? '...' : 'Confirm'}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-light border btn-sm"
+                                onClick={() => setConfirmAction(null)}
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="d-inline-flex flex-wrap justify-content-end gap-1">
+                              <button
+                                type="button"
+                                className="btn btn-ql-outline btn-sm"
+                                onClick={() => startEditing(dept)}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-outline-secondary btn-sm"
+                                onClick={() =>
+                                  setConfirmAction({
+                                    id: dept._id,
+                                    type: 'queue',
+                                  })
+                                }
+                              >
+                                {dept.isQueuePaused ? 'Resume' : 'Pause'}
+                              </button>
+                              <button
+                                type="button"
+                                className={`btn btn-sm ${
+                                  dept.isActive
+                                    ? 'btn-outline-danger'
+                                    : 'btn-outline-success'
+                                }`}
+                                onClick={() =>
+                                  setConfirmAction({
+                                    id: dept._id,
+                                    type: 'status',
+                                  })
+                                }
+                              >
+                                {dept.isActive ? 'Deactivate' : 'Activate'}
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>

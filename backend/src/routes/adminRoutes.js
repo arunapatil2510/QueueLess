@@ -9,6 +9,7 @@ import {
 } from '../controllers/adminController.js';
 import { protect } from '../middleware/authMiddleware.js';
 import { authorizeRoles } from '../middleware/roleMiddleware.js';
+import { uploadDoctorPhoto } from '../middleware/uploadMiddleware.js';
 
 const router = Router();
 
@@ -16,8 +17,8 @@ const router = Router();
 router.use(protect, authorizeRoles('admin'));
 
 // Staff management (doctors & receptionists)
-router.post('/staff', createStaffAccount);
-router.put('/staff/:id', updateStaffAccount);
+router.post('/staff', uploadDoctorPhoto, createStaffAccount);
+router.put('/staff/:id', uploadDoctorPhoto, updateStaffAccount);
 router.patch('/staff/:id/department', assignStaffDepartment);
 router.patch('/staff/:id/status', updateStaffStatus);
 

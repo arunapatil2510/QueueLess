@@ -23,7 +23,7 @@ function Footer() {
             </div>
           </div>
 
-          <div className="col-lg-2 col-md-6 col-6">
+          <div className="col-12 col-sm-6 col-lg-2">
             <h6 className="text-white fw-semibold mb-3">Platform</h6>
             <ul className="list-unstyled d-flex flex-column gap-2 small mb-0">
               <li>
@@ -41,7 +41,7 @@ function Footer() {
             </ul>
           </div>
 
-          <div className="col-lg-3 col-md-6 col-6">
+          <div className="col-12 col-sm-6 col-lg-3">
             <h6 className="text-white fw-semibold mb-3">Departments</h6>
             <ul className="list-unstyled d-flex flex-column gap-2 small mb-0">
               {HOSPITAL_DEPARTMENTS.map((dept) => (

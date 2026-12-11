@@ -11,6 +11,7 @@ import departmentRoutes from './routes/departmentRoutes.js';
 import tokenRoutes from './routes/tokenRoutes.js';
 import queueRoutes from './routes/queueRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import doctorRoutes from './routes/doctorRoutes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorMiddleware.js';
 
 dotenv.config({
@@ -37,10 +38,17 @@ app.use(
 // Parse incoming JSON request bodies
 app.use(express.json());
 
+// Serve uploaded doctor profile photographs
+app.use(
+  '/uploads',
+  express.static(fileURLToPath(new URL('../uploads', import.meta.url)))
+);
+
 // API routes
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/departments', departmentRoutes);
+app.use('/api/doctors', doctorRoutes);
 app.use('/api/tokens', tokenRoutes);
 app.use('/api/queue', queueRoutes);
 app.use('/api/admin', adminRoutes);

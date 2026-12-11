@@ -1,9 +1,10 @@
 import Navbar from '../components/common/Navbar';
 import Footer from '../components/common/Footer';
 import HeroSection from '../components/landing/HeroSection';
-import HowItWorksSection from '../components/landing/HowItWorksSection';
-import DepartmentsSection from '../components/landing/DepartmentsSection';
 import FeaturesSection from '../components/landing/FeaturesSection';
+import DepartmentsSection from '../components/landing/DepartmentsSection';
+import MeetDoctorsSection from '../components/landing/MeetDoctorsSection';
+import HowItWorksSection from '../components/landing/HowItWorksSection';
 import CallToActionSection from '../components/landing/CallToActionSection';
 
 function LandingPage() {
@@ -12,9 +13,10 @@ function LandingPage() {
       <Navbar />
       <main className="flex-grow-1">
         <HeroSection />
-        <HowItWorksSection />
-        <DepartmentsSection />
         <FeaturesSection />
+        <DepartmentsSection />
+        <MeetDoctorsSection />
+        <HowItWorksSection />
         <CallToActionSection />
       </main>
       <Footer />
