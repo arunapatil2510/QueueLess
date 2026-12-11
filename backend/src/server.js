@@ -25,22 +25,37 @@ async function ensureProductionBootstrap() {
   const adminName = process.env.BOOTSTRAP_ADMIN_NAME?.trim();
   const adminPhone = process.env.BOOTSTRAP_ADMIN_PHONE?.trim();
   const adminEmail = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim();
-  const adminPassword = process.env.BOOTSTRAP_ADMIN_PASSWORD;
+  const adminPassword = process.env.BOOTSTRAP_ADMIN_PASSWORD?.trim();
 
-  if (adminName && adminPhone && adminPassword) {
-    const existingAdmin = await User.countDocuments({ role: 'admin' });
-    if (existingAdmin === 0) {
-      await User.create({
-        name: adminName,
-        phone: adminPhone,
-        email: adminEmail || undefined,
-        password: adminPassword,
-        role: 'admin',
-        isActive: true,
-      });
-      console.log('Initial admin account bootstrapped');
-    }
+  const hasName = Boolean(adminName);
+  const hasPhone = Boolean(adminPhone);
+  const hasEmail = Boolean(adminEmail);
+  const hasPassword = Boolean(adminPassword);
+  const existingAdmin = await User.countDocuments({ role: 'admin' });
+
+  console.log(
+    `Bootstrap check invoked: dbConnected=true hasName=${hasName} hasPhone=${hasPhone} hasEmail=${hasEmail} hasPassword=${hasPassword} existingAdminCount=${existingAdmin}`
+  );
+
+  if (!hasName || !hasPhone || !hasPassword) {
+    console.log('Bootstrap skipped: missing required BOOTSTRAP_ADMIN_* env vars');
+    return;
   }
+
+  if (existingAdmin > 0) {
+    console.log('Bootstrap skipped: admin account already exists');
+    return;
+  }
+
+  await User.create({
+    name: adminName,
+    phone: adminPhone,
+    email: adminEmail || undefined,
+    password: adminPassword,
+    role: 'admin',
+    isActive: true,
+  });
+  console.log('Initial admin account bootstrapped');
 }
 
 async function startServer() {
@@ -49,6 +64,8 @@ async function startServer() {
     await ensureProductionBootstrap().catch((err) => {
       console.error(`Bootstrap check error: ${err.message}`);
     });
+  } else {
+    console.log('Bootstrap skipped: dbConnected=false');
   }
 
   httpServer.listen(PORT, () => {
